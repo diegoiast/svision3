@@ -1,56 +1,221 @@
-# French translations for svision3 built-in strings
 msgid ""
 msgstr ""
+"Project-Id-Version: svision3\n"
 "Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-msgid "OK"
-msgstr "OK"
+msgid " B"
+msgstr " o"
 
-msgid "Cancel"
-msgstr "Annuler"
+msgid " GB"
+msgstr " Go"
+
+msgid " KB"
+msgstr " Ko"
+
+msgid " MB"
+msgstr " Mo"
+
+msgid "&Plugins"
+msgstr "&Extensions"
+
+msgid "Actual Size"
+msgstr "Taille réelle"
+
+msgid "All Files (*.*)"
+msgstr "Tous les fichiers (*.*)"
 
 msgid "Apply"
 msgstr "Appliquer"
 
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Choose"
+msgstr "Choisir"
+
+msgid "Choose Directory"
+msgstr "Choisir un dossier"
+
 msgid "Close"
 msgstr "Fermer"
-
-msgid "Save"
-msgstr "Enregistrer"
-
-msgid "Open"
-msgstr "Ouvrir"
-
-msgid "Yes"
-msgstr "Oui"
-
-msgid "No"
-msgstr "Non"
 
 msgid "Copy"
 msgstr "Copier"
 
+msgid "Create New Folder"
+msgstr "Créer un nouveau dossier"
+
 msgid "Cut"
 msgstr "Couper"
-
-msgid "Paste"
-msgstr "Coller"
-
-msgid "Undo"
-msgstr "Annuler"
-
-msgid "Redo"
-msgstr "Rétablir"
-
-msgid "Select All"
-msgstr "Tout sélectionner"
 
 msgid "Delete"
 msgstr "Supprimer"
 
+msgid "Deletion"
+msgstr "Suppression"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Details View"
+msgstr "Vue détaillée"
+
+msgid "Editing"
+msgstr "Modification"
+
+msgid "File name:"
+msgstr "Nom du fichier :"
+
+msgid "Files of type:"
+msgstr "Types de fichiers :"
+
+msgid "Fit to Window"
+msgstr "Ajuster à la fenêtre"
+
+msgid "Go Back"
+msgstr "Précédent"
+
+msgid "Go Forward"
+msgstr "Suivant"
+
+msgid "Go to Home"
+msgstr "Aller au dossier personnel"
+
+msgid "Icon View"
+msgstr "Vue par icônes"
+
+msgid "Icons"
+msgstr "Icônes"
+
+msgid "Left to Right"
+msgstr "De gauche à droite"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "List View"
+msgstr "Vue en liste"
+
+msgid "Loaded Window"
+msgstr "Fenêtre chargée"
+
+msgid "Look in:"
+msgstr "Emplacement :"
+
+msgid "Maximize"
+msgstr "Agrandir"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Minimize"
+msgstr "Réduire"
+
+msgid "Modified"
+msgstr "Modifié"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "No"
+msgstr "Non"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Open File"
+msgstr "Ouvrir un fichier"
+
+msgid "Paste"
+msgstr "Coller"
+
+msgid "Path:"
+msgstr "Chemin :"
+
+msgid "Redo"
+msgstr "Rétablir"
+
+msgid "Redo "
+msgstr "Rétablir "
+
+msgid "Restore"
+msgstr "Restaurer"
+
+msgid "Right to Left"
+msgstr "De droite à gauche"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Save File"
+msgstr "Enregistrer le fichier"
+
+msgid "Scroll to zoom, drag to pan, double-click to reset"
+msgstr "Défilez pour zoomer, faites glisser pour déplacer, double-cliquez pour réinitialiser"
+
 msgid "Search"
 msgstr "Rechercher"
+
+msgid "Select All"
+msgstr "Tout sélectionner"
+
+msgid "Show Hidden"
+msgstr "Afficher les éléments cachés"
+
+msgid "Show Hidden Files"
+msgstr "Afficher les fichiers cachés"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Text Direction"
+msgstr "Sens du texte"
+
+msgid "Transparency Grid"
+msgstr "Grille de transparence"
+
+msgid "Tree View"
+msgstr "Vue arborescente"
+
+msgid "Typing"
+msgstr "Saisie"
+
+msgid "Undo"
+msgstr "Annuler"
+
+msgid "Undo "
+msgstr "Annuler "
+
+msgid "Up One Level"
+msgstr "Dossier parent"
+
+msgid "View Options"
+msgstr "Options d'affichage"
+
+msgid "Yes"
+msgstr "Oui"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Zoom In"
+msgstr "Zoom avant"
+
+msgid "Zoom Out"
+msgstr "Zoom arrière"
 
 msgid "{} item"
 msgid_plural "{} items"

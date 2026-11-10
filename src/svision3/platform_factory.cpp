@@ -1,3 +1,4 @@
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/clipboard.hpp"
 #include "svision3/platform.hpp"
@@ -214,6 +215,8 @@ static std::filesystem::path get_executable_dir() {
 }
 
 Application::Application() : impl_(std::make_unique<Impl>()) {
+    i18n::init();
+
     if (const char *env_level = std::getenv("SVISION_LOG_LEVEL")) {
         set_log_level(env_level);
     }

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/charts/scatter_plot.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/charts/chart_defaults.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/window.hpp"
@@ -281,7 +282,7 @@ void ScatterPlot::paint(Painter &painter) {
 
     // Zoom indicator
     if (interaction_.is_zoomed()) {
-        auto label = std::string{"Scroll to zoom, drag to pan, double-click to reset"};
+        auto label = _("Scroll to zoom, drag to pan, double-click to reset");
         auto zs = painter.measure_text(label, small_font - 1);
         auto zx = pa.x + pa.w - zs.width - 4;
         auto zy = pa.y + 4 + zs.height;

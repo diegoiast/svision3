@@ -1,4 +1,5 @@
 #include "svision3/widget_loader.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/button.hpp"
 #include "svision3/checkbox.hpp"
 #include "svision3/combobox.hpp"
@@ -141,7 +142,7 @@ std::shared_ptr<Widget> WidgetLoader::create_widget(nlohmann::json const &j) {
 }
 
 std::shared_ptr<Window> WidgetLoader::load_window(nlohmann::json const &j) {
-    auto title = j.value("title", "Loaded Window");
+    auto title = j.value("title", _("Loaded Window"));
     if (!j.contains("size")) {
         spdlog::error("WidgetLoader: 'size' field missing");
         return nullptr;

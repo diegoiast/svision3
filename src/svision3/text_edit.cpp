@@ -13,6 +13,7 @@
 //          But I expect for a full re-write eventually.
 
 #include "svision3/text_edit.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/clipboard.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/utf8.hpp"
@@ -77,7 +78,7 @@ class TextEditCommand : public UndoCommand {
     }
 
     int id() const override { return id_; }
-    std::string text() const override { return "Editing"; }
+    std::string text() const override { return _("Editing"); }
 
   private:
     TextEdit *edit_;
@@ -105,37 +106,37 @@ TextEdit::TextEdit(std::string text) {
     // All of these are tagged "edit" so that an application routing commands by
     // group -- a CommandAnchor filling an Edit menu, typically -- picks them up
     // without having to know that this particular tab holds a TextEdit.
-    undo_cmd = Command::create("Undo", [this] { undo(); });
+    undo_cmd = Command::create(_("Undo"), [this] { undo(); });
     undo_cmd->set_shortcut("Std+Z");
     undo_cmd->set_icon(XDG::IconActions::editUndo);
     undo_cmd->set_group("edit");
     add_command(undo_cmd);
 
-    redo_cmd = Command::create("Redo", [this] { redo(); });
+    redo_cmd = Command::create(_("Redo"), [this] { redo(); });
     redo_cmd->set_shortcut("Std+Y");
     redo_cmd->set_icon(XDG::IconActions::editRedo);
     redo_cmd->set_group("edit");
     add_command(redo_cmd);
 
-    cut_cmd = Command::create("Cut", [this] { cut(); });
+    cut_cmd = Command::create(_("Cut"), [this] { cut(); });
     cut_cmd->set_shortcut("Std+X");
     cut_cmd->set_icon(XDG::IconActions::editCut);
     cut_cmd->set_group("edit");
     add_command(cut_cmd);
 
-    copy_cmd = Command::create("Copy", [this] { copy(); });
+    copy_cmd = Command::create(_("Copy"), [this] { copy(); });
     copy_cmd->set_shortcut("Std+C");
     copy_cmd->set_icon(XDG::IconActions::editCopy);
     copy_cmd->set_group("edit");
     add_command(copy_cmd);
 
-    paste_cmd = Command::create("Paste", [this] { paste(); });
+    paste_cmd = Command::create(_("Paste"), [this] { paste(); });
     paste_cmd->set_shortcut("Std+V");
     paste_cmd->set_icon(XDG::IconActions::editPaste);
     paste_cmd->set_group("edit");
     add_command(paste_cmd);
 
-    select_all_cmd = Command::create("Select All", [this] { select_all(); });
+    select_all_cmd = Command::create(_("Select All"), [this] { select_all(); });
     select_all_cmd->set_shortcut("Std+A");
     select_all_cmd->set_icon(XDG::IconActions::editSelectAll);
     select_all_cmd->set_group("edit");
@@ -683,7 +684,7 @@ void TextEdit::show_context_menu(Point pos) {
     items.push_back(MenuItem::sep());
     items.push_back(MenuItem::action(select_all_cmd));
 
-    auto delete_cmd = Command::create("Delete", [this] { delete_selection(); }, has_selection());
+    auto delete_cmd = Command::create(_("Delete"), [this] { delete_selection(); }, has_selection());
     delete_cmd->set_shortcut("Delete");
     items.push_back(MenuItem::action(delete_cmd));
 
@@ -704,16 +705,16 @@ void TextEdit::sync_commands() {
 
     undo_cmd->set_enabled(undo_stack_.can_undo());
     if (undo_stack_.can_undo()) {
-        undo_cmd->set_tooltip("Undo " + undo_stack_.undo_text());
+        undo_cmd->set_tooltip(_("Undo ") + undo_stack_.undo_text());
     } else {
-        undo_cmd->set_tooltip("Undo");
+        undo_cmd->set_tooltip(_("Undo"));
     }
 
     redo_cmd->set_enabled(undo_stack_.can_redo());
     if (undo_stack_.can_redo()) {
-        redo_cmd->set_tooltip("Redo " + undo_stack_.redo_text());
+        redo_cmd->set_tooltip(_("Redo ") + undo_stack_.redo_text());
     } else {
-        redo_cmd->set_tooltip("Redo");
+        redo_cmd->set_tooltip(_("Redo"));
     }
 }
 

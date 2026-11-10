@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/line_input.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/clipboard.hpp"
 #include "svision3/platform.hpp"
 #include "svision3/text/bidi.hpp"
@@ -24,7 +25,7 @@ class TextCommand : public UndoCommand {
 
     int id() const override { return 1; }
 
-    std::string text() const override { return old_val_.empty() ? "Typing" : "Deletion"; }
+    std::string text() const override { return old_val_.empty() ? _("Typing") : _("Deletion"); }
 
     bool merge_with(const UndoCommand *other) override {
         auto const *o = static_cast<const TextCommand *>(other);
@@ -59,27 +60,27 @@ LineInput::LineInput(std::string placeholder)
     state.focused = false;
     read_only_ = false;
 
-    select_all_cmd = Command::create("Select All", [this] { select_all(); });
+    select_all_cmd = Command::create(_("Select All"), [this] { select_all(); });
     select_all_cmd->set_shortcut("Std+A");
     add_command(select_all_cmd);
 
-    cut_cmd = Command::create("Cut", [this] { cut(); });
+    cut_cmd = Command::create(_("Cut"), [this] { cut(); });
     cut_cmd->set_shortcut("Std+X");
     add_command(cut_cmd);
 
-    copy_cmd = Command::create("Copy", [this] { copy(); });
+    copy_cmd = Command::create(_("Copy"), [this] { copy(); });
     copy_cmd->set_shortcut("Std+C");
     add_command(copy_cmd);
 
-    paste_cmd = Command::create("Paste", [this] { paste(); });
+    paste_cmd = Command::create(_("Paste"), [this] { paste(); });
     paste_cmd->set_shortcut("Std+V");
     add_command(paste_cmd);
 
-    undo_cmd = Command::create("Undo", [this] { undo(); });
+    undo_cmd = Command::create(_("Undo"), [this] { undo(); });
     undo_cmd->set_shortcut("Std+Z");
     add_command(undo_cmd);
 
-    redo_cmd = Command::create("Redo", [this] { redo(); });
+    redo_cmd = Command::create(_("Redo"), [this] { redo(); });
     redo_cmd->set_shortcut("Std+Y");
     add_command(redo_cmd);
 
@@ -357,16 +358,16 @@ void LineInput::sync_commands() {
 
     undo_cmd->set_enabled(undo_stack_.can_undo());
     if (undo_stack_.can_undo()) {
-        undo_cmd->set_tooltip("Undo " + undo_stack_.undo_text());
+        undo_cmd->set_tooltip(_("Undo ") + undo_stack_.undo_text());
     } else {
-        undo_cmd->set_tooltip("Undo");
+        undo_cmd->set_tooltip(_("Undo"));
     }
 
     redo_cmd->set_enabled(undo_stack_.can_redo());
     if (undo_stack_.can_redo()) {
-        redo_cmd->set_tooltip("Redo " + undo_stack_.redo_text());
+        redo_cmd->set_tooltip(_("Redo ") + undo_stack_.redo_text());
     } else {
-        redo_cmd->set_tooltip("Redo");
+        redo_cmd->set_tooltip(_("Redo"));
     }
 }
 
@@ -1146,7 +1147,6 @@ void LineInput::show_context_menu(Point pos) {
     auto not_empty = !text_.empty();
     auto can_paste = !Clipboard::get_text().empty();
 
-    // FIXME: use i18n for menu text
     std::vector<MenuItem> items;
     items.push_back(MenuItem::action(undo_cmd));
     items.push_back(MenuItem::action(redo_cmd));
@@ -1158,29 +1158,29 @@ void LineInput::show_context_menu(Point pos) {
     items.push_back(MenuItem::action(select_all_cmd));
 
     auto delete_cmd =
-        Command::create("Delete", [this] { delete_selection(); }, !read_only_ && has_sel);
+        Command::create(_("Delete"), [this] { delete_selection(); }, !read_only_ && has_sel);
     delete_cmd->set_shortcut("Delete");
     items.push_back(MenuItem::action(delete_cmd));
 
     items.push_back(MenuItem::sep());
-    auto direction_menu = std::make_shared<Menu>("Text Direction");
+    auto direction_menu = std::make_shared<Menu>(_("Text Direction"));
     // A radio group: each carries a mark, so each is declared checkable before its
     // state is set -- set_checked() on a command that is not is ignored.
-    auto auto_cmd = Command::create("Auto", [this] { set_text_direction(TextDirection::Auto); });
+    auto auto_cmd = Command::create(_("Auto"), [this] { set_text_direction(TextDirection::Auto); });
     auto_cmd->set_checkable(true);
     auto_cmd->set_checked(direction_mode_ == TextDirection::Auto);
     auto ltr_cmd =
-        Command::create("Left to Right", [this] { set_text_direction(TextDirection::LTR); });
+        Command::create(_("Left to Right"), [this] { set_text_direction(TextDirection::LTR); });
     ltr_cmd->set_checkable(true);
     ltr_cmd->set_checked(direction_mode_ == TextDirection::LTR);
     auto rtl_cmd =
-        Command::create("Right to Left", [this] { set_text_direction(TextDirection::RTL); });
+        Command::create(_("Right to Left"), [this] { set_text_direction(TextDirection::RTL); });
     rtl_cmd->set_checkable(true);
     rtl_cmd->set_checked(direction_mode_ == TextDirection::RTL);
     direction_menu->add_action(auto_cmd);
     direction_menu->add_action(ltr_cmd);
     direction_menu->add_action(rtl_cmd);
-    items.push_back(MenuItem::submenu_item("Text Direction", direction_menu));
+    items.push_back(MenuItem::submenu_item(_("Text Direction"), direction_menu));
 
     context_menu_ = std::make_unique<ContextMenu>(std::move(items));
     context_menu_->show(window(), map_to_window(pos));

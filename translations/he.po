@@ -1,0 +1,223 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " B"
+msgstr " B"
+
+msgid " GB"
+msgstr " ג\""
+
+msgid " KB"
+msgstr " ק\"ב"
+
+msgid " MB"
+msgstr " מ\"ב"
+
+msgid "&Plugins"
+msgstr "&תוספים"
+
+msgid "Actual Size"
+msgstr "גודל מקורי"
+
+msgid "All Files (*.*)"
+msgstr "כל הקבצים (*.*)"
+
+msgid "Apply"
+msgstr "החל"
+
+msgid "Auto"
+msgstr "אוטומטי"
+
+msgid "Cancel"
+msgstr "ביטול"
+
+msgid "Choose"
+msgstr "בחר"
+
+msgid "Choose Directory"
+msgstr "בחר תיקייה"
+
+msgid "Close"
+msgstr "סגור"
+
+msgid "Copy"
+msgstr "העתק"
+
+msgid "Create New Folder"
+msgstr "צור תיקייה חדשה"
+
+msgid "Cut"
+msgstr "גזור"
+
+msgid "Delete"
+msgstr "מחק"
+
+msgid "Deletion"
+msgstr "מחיקה"
+
+msgid "Details"
+msgstr "פרטים"
+
+msgid "Details View"
+msgstr "תצוגת פרטים"
+
+msgid "Editing"
+msgstr "עריכה"
+
+msgid "File name:"
+msgstr "שם קובץ:"
+
+msgid "Files of type:"
+msgstr "סוג קובץ:"
+
+msgid "Fit to Window"
+msgstr "התאם לחלון"
+
+msgid "Go Back"
+msgstr "חזור"
+
+msgid "Go Forward"
+msgstr "קדימה"
+
+msgid "Go to Home"
+msgstr "עבור לתיקיית הבית"
+
+msgid "Icon View"
+msgstr "תצוגת סמלים"
+
+msgid "Icons"
+msgstr "סמלים"
+
+msgid "Left to Right"
+msgstr "משמאל לימין"
+
+msgid "List"
+msgstr "רשימה"
+
+msgid "List View"
+msgstr "תצוגת רשימה"
+
+msgid "Loaded Window"
+msgstr "חלון נטען"
+
+msgid "Look in:"
+msgstr "חפש ב:"
+
+msgid "Maximize"
+msgstr "הגדל"
+
+msgid "Menu"
+msgstr "תפריט"
+
+msgid "Minimize"
+msgstr "מזער"
+
+msgid "Modified"
+msgstr "שונה"
+
+msgid "Name"
+msgstr "שם"
+
+msgid "New"
+msgstr "חדש"
+
+msgid "No"
+msgstr "לא"
+
+msgid "OK"
+msgstr "אישור"
+
+msgid "Open"
+msgstr "פתח"
+
+msgid "Open File"
+msgstr "פתח קובץ"
+
+msgid "Paste"
+msgstr "הדבק"
+
+msgid "Path:"
+msgstr "נתיב:"
+
+msgid "Redo"
+msgstr "בצע שוב"
+
+msgid "Redo "
+msgstr "בצע שוב "
+
+msgid "Restore"
+msgstr "שחזר"
+
+msgid "Right to Left"
+msgstr "מימין לשמאל"
+
+msgid "Save"
+msgstr "שמור"
+
+msgid "Save File"
+msgstr "שמור קובץ"
+
+msgid "Scroll to zoom, drag to pan, double-click to reset"
+msgstr "גלול לשינוי גודל, גרור להזזה, לחץ פעמיים לאיפוס"
+
+msgid "Search"
+msgstr "חיפוש"
+
+msgid "Select All"
+msgstr "בחר הכול"
+
+msgid "Show Hidden"
+msgstr "הצג פריטים מוסתרים"
+
+msgid "Show Hidden Files"
+msgstr "הצג קבצים מוסתרים"
+
+msgid "Size"
+msgstr "גודל"
+
+msgid "Text Direction"
+msgstr "כיוון טקסט"
+
+msgid "Transparency Grid"
+msgstr "רשת שקיפות"
+
+msgid "Tree View"
+msgstr "תצוגת עץ"
+
+msgid "Typing"
+msgstr "הקלדה"
+
+msgid "Undo"
+msgstr "בטל"
+
+msgid "Undo "
+msgstr "בטל "
+
+msgid "Up One Level"
+msgstr "רמה אחת למעלה"
+
+msgid "View Options"
+msgstr "אפשרויות תצוגה"
+
+msgid "Yes"
+msgstr "כן"
+
+msgid "Zoom"
+msgstr "הגדל"
+
+msgid "Zoom In"
+msgstr "התקרב"
+
+msgid "Zoom Out"
+msgstr "התרחק"
+
+msgid "{} item"
+msgid_plural "{} items"
+msgstr[0] "{} פריט"
+msgstr[1] "{} פריטים"

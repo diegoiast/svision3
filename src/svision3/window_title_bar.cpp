@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/window_title_bar.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/layout.hpp"
 #include "svision3/painter.hpp"
 #include "svision3/platform.hpp"
@@ -128,13 +129,13 @@ void WindowTitleBar::initializeTitleBar() {
     icon_widget->set_max_size({16, 16});
     icon_widget->set_image(window_->get_icon());
 
-    close_btn = new TitlebarButton(DecorationButton::Close, "Close");
+    close_btn = new TitlebarButton(DecorationButton::Close, _("Close"));
     close_btn->on_click = [this] { window_->close(); };
 
-    min_btn = new TitlebarButton(DecorationButton::Minimize, "Minimize");
+    min_btn = new TitlebarButton(DecorationButton::Minimize, _("Minimize"));
     min_btn->on_click = [this] { window_->minimize(); };
 
-    max_btn = new TitlebarButton(DecorationButton::Maximize, "Zoom");
+    max_btn = new TitlebarButton(DecorationButton::Maximize, _("Zoom"));
     max_btn->on_click = [this] {
         if (window_->is_maximized()) {
             window_->restore();
@@ -159,19 +160,19 @@ auto WindowTitleBar::create_btn(DecorationButton type) -> Button * {
 
     switch (type) {
     case DecorationButton::Close:
-        tooltip = "Close";
+        tooltip = _("Close");
         break;
     case DecorationButton::Minimize:
-        tooltip = "Minimize";
+        tooltip = _("Minimize");
         break;
     case DecorationButton::Maximize:
-        tooltip = "Maximize";
+        tooltip = _("Maximize");
         break;
     case DecorationButton::Restore:
-        tooltip = "Restore";
+        tooltip = _("Restore");
         break;
     case DecorationButton::Menu:
-        tooltip = "Menu";
+        tooltip = _("Menu");
         break;
     }
 
@@ -206,7 +207,7 @@ void WindowTitleBar::sync_button_states() {
     }
     if (max_btn) {
         max_btn->set_enabled(window_->is_maximizable());
-        max_btn->set_tooltip(window_->is_maximized() ? "Restore" : "Maximize");
+        max_btn->set_tooltip(window_->is_maximized() ? _("Restore") : _("Maximize"));
         // The tooltip swap above only ever touched text -- the icon glyph itself was fixed to
         // whatever DecorationButton the theme constructed it with (always ::Maximize), so it
         // never actually showed "restore" once the window was maximized. max_btn is declared as

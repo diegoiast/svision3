@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/line_input.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/undo_stack.hpp"
 
 namespace svision3 {
@@ -17,7 +18,7 @@ class TextCommand : public UndoCommand {
 
     int id() const override { return 1; }
 
-    std::string text() const override { return old_val_.empty() ? "Typing" : "Deletion"; }
+    std::string text() const override { return old_val_.empty() ? _("Typing") : _("Deletion"); }
 
     bool merge_with(const UndoCommand *other) override {
         auto const *o = static_cast<const TextCommand *>(other);

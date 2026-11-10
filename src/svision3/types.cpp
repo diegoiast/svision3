@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/types.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/utf8.hpp"
 #include <cctype>
 #include <format>
@@ -74,15 +75,15 @@ std::string strip_mnemonic(std::string_view text) { return parse_mnemonic(text).
 
 std::string format_size(std::uintmax_t bytes) {
     if (bytes < 1024) {
-        return std::to_string(bytes) + " B";
+        return std::to_string(bytes) + _(" B");
     }
     if (bytes < 1024 * 1024) {
-        return std::to_string(bytes / 1024) + " KB";
+        return std::to_string(bytes / 1024) + _(" KB");
     }
     if (bytes < 1024ull * 1024 * 1024) {
-        return std::to_string(bytes / (1024 * 1024)) + " MB";
+        return std::to_string(bytes / (1024 * 1024)) + _(" MB");
     }
-    return std::to_string(bytes / (1024ull * 1024 * 1024)) + " GB";
+    return std::to_string(bytes / (1024ull * 1024 * 1024)) + _(" GB");
 }
 
 std::string format_mtime(std::filesystem::file_time_type t) {

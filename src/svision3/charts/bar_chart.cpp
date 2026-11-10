@@ -1,4 +1,5 @@
 #include "svision3/charts/bar_chart.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/charts/chart_defaults.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/window.hpp"
@@ -298,7 +299,7 @@ void BarChart::paint(Painter &painter) {
 
     // Zoom indicator
     if (interaction_.is_zoomed()) {
-        std::string label = "Scroll to zoom, drag to pan, double-click to reset";
+        std::string label = _("Scroll to zoom, drag to pan, double-click to reset");
         auto zs = painter.measure_text(label, small_font - 1);
         float zx = pa.x + pa.w - zs.width - 4;
         float zy = pa.y + 4 + zs.height;

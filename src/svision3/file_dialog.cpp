@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/file_dialog.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/file_browser_widget.hpp"
 #include "svision3/platform.hpp"
@@ -47,16 +48,16 @@ FileDialog &FileDialog::use_native(bool v) {
 
 FileDialog::Future FileDialog::open() {
     if (title_.empty()) {
-        title_ = "Open File";
+        title_ = _("Open File");
     }
-    return use_native_ ? show_native(false) : show("Open");
+    return use_native_ ? show_native(false) : show(_("Open"));
 }
 
 FileDialog::Future FileDialog::save() {
     if (title_.empty()) {
-        title_ = "Save File";
+        title_ = _("Save File");
     }
-    return use_native_ ? show_native(true) : show("Save");
+    return use_native_ ? show_native(true) : show(_("Save"));
 }
 
 // ── Custom widget dialog ──────────────────────────────────────────────────────

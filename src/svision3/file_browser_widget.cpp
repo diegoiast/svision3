@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/file_browser_widget.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/menu.hpp"
 #include "svision3/types.hpp"
@@ -56,11 +57,11 @@ class DirModel : public ItemModel {
     std::string header_text(size_t col) const override {
         switch (col) {
         case 0:
-            return "Name";
+            return _("Name");
         case 1:
-            return "Size";
+            return _("Size");
         case 2:
-            return "Modified";
+            return _("Modified");
         default:
             return {};
         }
@@ -385,26 +386,26 @@ void FileBrowserWidget::setup_ui() {
     // Navigation block
     auto back_btn = make_icon_btn("go-previous", "←");
     back_btn_ = back_btn.get();
-    back_btn_->set_tooltip("Go Back");
+    back_btn_->set_tooltip(_("Go Back"));
     back_btn_->set_enabled(false);
     back_btn_->on_click = [this] { navigate_back(); };
     toolbar->add_widget(std::move(back_btn));
 
     auto fwd_btn = make_icon_btn("go-next", "→");
     forward_btn_ = fwd_btn.get();
-    forward_btn_->set_tooltip("Go Forward");
+    forward_btn_->set_tooltip(_("Go Forward"));
     forward_btn_->set_enabled(false);
     forward_btn_->on_click = [this] { navigate_forward(); };
     toolbar->add_widget(std::move(fwd_btn));
 
     auto up_btn = make_icon_btn(XDG::IconActions::goUp, "↑");
     up_button_ = up_btn.get();
-    up_button_->set_tooltip("Up One Level");
+    up_button_->set_tooltip(_("Up One Level"));
     up_button_->on_click = [this] { navigate_up(); };
     toolbar->add_widget(std::move(up_btn));
 
     auto home_btn = make_icon_btn(XDG::IconActions::goHome, "⌂");
-    home_btn->set_tooltip("Go to Home");
+    home_btn->set_tooltip(_("Go to Home"));
     home_btn->on_click = [this] { navigate_home(); };
     toolbar->add_widget(std::move(home_btn));
 
@@ -416,7 +417,7 @@ void FileBrowserWidget::setup_ui() {
     auto extras_row = std::make_unique<HBoxLayout>();
     extras_row->set_margins({});
     extras_row->set_spacing(4);
-    extras_row->add_widget(std::make_unique<Label>("Look in:"));
+    extras_row->add_widget(std::make_unique<Label>(_("Look in:")));
 
     std::vector<std::string> drives;
 #if defined(_WIN32)
@@ -445,9 +446,9 @@ void FileBrowserWidget::setup_ui() {
     toolbar->add_widget(std::move(toolbar_extras), 1); // takes the stretch slot
 
     // New folder button
-    auto new_btn = make_icon_btn(XDG::IconActions::folderNew, "New");
+    auto new_btn = make_icon_btn(XDG::IconActions::folderNew, _("New"));
     new_button_ = new_btn.get();
-    new_button_->set_tooltip("Create New Folder");
+    new_button_->set_tooltip(_("Create New Folder"));
     new_button_->on_click = [this] {
         if (on_new) {
             on_new();
@@ -466,16 +467,16 @@ void FileBrowserWidget::setup_ui() {
         }
     };
     auto config_menu = std::make_shared<Menu>("");
-    config_menu->add_action("Icons", [switch_view] { switch_view(ViewMode::Icons); });
-    config_menu->add_action("List", [switch_view] { switch_view(ViewMode::List); });
-    config_menu->add_action("Details", [switch_view] { switch_view(ViewMode::Details); });
+    config_menu->add_action(_("Icons"), [switch_view] { switch_view(ViewMode::Icons); });
+    config_menu->add_action(_("List"), [switch_view] { switch_view(ViewMode::List); });
+    config_menu->add_action(_("Details"), [switch_view] { switch_view(ViewMode::Details); });
     config_menu->add_separator();
-    config_menu->add_action("Show Hidden Files", [this] { set_show_hidden(!show_hidden()); });
+    config_menu->add_action(_("Show Hidden Files"), [this] { set_show_hidden(!show_hidden()); });
 
     auto config_btn =
         make_icon_btn(XDG::IconCategories::preferencesSystem, "☰", XDG::IconContexts::categories);
     config_btn_ = config_btn.get();
-    config_btn_->set_tooltip("View Options");
+    config_btn_->set_tooltip(_("View Options"));
     config_btn_->set_menu(config_menu);
     toolbar->add_widget(std::move(config_btn));
 
@@ -570,7 +571,7 @@ void FileBrowserWidget::setup_ui() {
     };
     name_field->add_widget(std::move(path_in), 1);
 
-    auto open_btn = std::make_unique<Button>("Open");
+    auto open_btn = std::make_unique<Button>(_("Open"));
     ok_button_ = open_btn.get();
     ok_button_->set_min_size(button_min);
     ok_button_->on_click = [this] {
@@ -583,17 +584,17 @@ void FileBrowserWidget::setup_ui() {
     };
     name_field->add_widget(std::move(open_btn));
 
-    bottom->add_row(std::make_unique<Label>("File name:"), std::move(name_field));
+    bottom->add_row(std::make_unique<Label>(_("File name:")), std::move(name_field));
 
     auto type_field = std::make_unique<HBoxLayout>();
     type_field->set_margins({});
     type_field->set_spacing(8);
 
-    auto ext_combo = std::make_unique<Combobox>(std::vector<std::string>{"All Files (*.*)"});
+    auto ext_combo = std::make_unique<Combobox>(std::vector<std::string>{_("All Files (*.*)")});
     extension_combo_ = ext_combo.get();
     type_field->add_widget(std::move(ext_combo), 1);
 
-    auto cancel_btn = std::make_unique<Button>("Cancel");
+    auto cancel_btn = std::make_unique<Button>(_("Cancel"));
     cancel_button_ = cancel_btn.get();
     cancel_button_->set_min_size(button_min);
     cancel_button_->on_click = [this] {
@@ -603,7 +604,7 @@ void FileBrowserWidget::setup_ui() {
     };
     type_field->add_widget(std::move(cancel_btn));
 
-    bottom->add_row(std::make_unique<Label>("Files of type:"), std::move(type_field));
+    bottom->add_row(std::make_unique<Label>(_("Files of type:")), std::move(type_field));
 
     auto bottom_stack = std::make_unique<StackedLayout>();
     bottom_stack_ = bottom_stack.get();

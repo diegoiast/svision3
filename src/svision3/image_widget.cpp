@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/image_widget.hpp"
+#include "i18n/translate.hpp"
 #include "spdlog/spdlog.h"
 #include "svision3/application.hpp"
 #include "svision3/painter.hpp"
@@ -20,30 +21,30 @@ ImageWidget::ImageWidget() {
     // it has focus.
     set_command_context(true);
 
-    zoom_in_cmd = Command::create("Zoom In", [this] { set_zoom(zoom_ * 1.25f); });
+    zoom_in_cmd = Command::create(_("Zoom In"), [this] { set_zoom(zoom_ * 1.25f); });
     zoom_in_cmd->set_shortcut("Std+=");
     zoom_in_cmd->set_icon(XDG::IconActions::zoomIn);
     zoom_in_cmd->set_group("view");
     add_command(zoom_in_cmd);
 
-    zoom_out_cmd = Command::create("Zoom Out", [this] { set_zoom(zoom_ / 1.25f); });
+    zoom_out_cmd = Command::create(_("Zoom Out"), [this] { set_zoom(zoom_ / 1.25f); });
     zoom_out_cmd->set_shortcut("Std+-");
     zoom_out_cmd->set_icon(XDG::IconActions::zoomOut);
     zoom_out_cmd->set_group("view");
     add_command(zoom_out_cmd);
 
-    actual_size_cmd = Command::create("Actual Size", [this] { set_zoom(1.0f); });
+    actual_size_cmd = Command::create(_("Actual Size"), [this] { set_zoom(1.0f); });
     actual_size_cmd->set_shortcut("Std+0");
     actual_size_cmd->set_icon(XDG::IconActions::zoomOriginal);
     actual_size_cmd->set_group("view");
     add_command(actual_size_cmd);
 
-    fit_cmd = Command::create("Fit to Window", [this] { fit_to_widget(); });
+    fit_cmd = Command::create(_("Fit to Window"), [this] { fit_to_widget(); });
     fit_cmd->set_icon(XDG::IconActions::zoomFitBest);
     fit_cmd->set_group("view");
     add_command(fit_cmd);
 
-    checkerboard_cmd = Command::create("Transparency Grid", [this] {
+    checkerboard_cmd = Command::create(_("Transparency Grid"), [this] {
         set_show_checkerboard(!show_checkerboard_);
         checkerboard_cmd->set_checked(show_checkerboard_);
     });

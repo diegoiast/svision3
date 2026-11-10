@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/directory_dialog.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/button.hpp"
 #include "svision3/checkbox.hpp"
@@ -73,9 +74,9 @@ class DirListModel : public ItemModel {
     std::string header_text(size_t col) const override {
         switch (col) {
         case 0:
-            return "Name";
+            return _("Name");
         case 1:
-            return "Modified";
+            return _("Modified");
         default:
             return {};
         }
@@ -213,7 +214,7 @@ class DirChooserWidget : public VBoxLayout {
         toolbar->set_margins({});
         toolbar->set_spacing(5);
 
-        toolbar->add_widget(std::make_unique<Label>("Look in:"), 0);
+        toolbar->add_widget(std::make_unique<Label>(_("Look in:")), 0);
 
         std::vector<std::string> drives;
 #if defined(_WIN32)
@@ -245,7 +246,7 @@ class DirChooserWidget : public VBoxLayout {
         toolbar->add_widget(std::make_unique<Label>(), 1);
 
         auto home_btn = std::make_unique<Button>("");
-        home_btn->set_tooltip("Go to Home");
+        home_btn->set_tooltip(_("Go to Home"));
         home_btn->set_icon(Application::instance().load_icon("go-home", 16, "actions"));
         home_btn->on_click = [this]() {
             auto home = std::getenv("HOME");
@@ -261,40 +262,40 @@ class DirChooserWidget : public VBoxLayout {
         toolbar->add_widget(std::move(home_btn));
 
         auto up_btn = std::make_unique<Button>("");
-        up_btn->set_tooltip("Up One Level");
+        up_btn->set_tooltip(_("Up One Level"));
         up_btn->set_icon(Application::instance().load_icon("go-up", 16, "actions"));
         up_button_ = up_btn.get();
         up_button_->on_click = [this]() { navigate_up(); };
         toolbar->add_widget(std::move(up_btn));
 
         auto list_btn = std::make_unique<Button>("");
-        list_btn->set_tooltip("List View");
+        list_btn->set_tooltip(_("List View"));
         list_btn->set_icon(
             Application::instance().load_icon("view-list-icons-symbolic", 16, "actions"));
         list_btn->on_click = [this] { set_view_mode(ViewMode::List); };
         toolbar->add_widget(std::move(list_btn));
 
         auto icon_btn = std::make_unique<Button>("");
-        icon_btn->set_tooltip("Icon View");
+        icon_btn->set_tooltip(_("Icon View"));
         icon_btn->set_icon(
             Application::instance().load_icon("view-list-compact-symbolic", 16, "actions"));
         icon_btn->on_click = [this] { set_view_mode(ViewMode::Icons); };
         toolbar->add_widget(std::move(icon_btn));
 
         auto details_btn = std::make_unique<Button>("");
-        details_btn->set_tooltip("Details View");
+        details_btn->set_tooltip(_("Details View"));
         details_btn->set_icon(
             Application::instance().load_icon("view-list-details-symbolic", 16, "actions"));
         details_btn->on_click = [this] { set_view_mode(ViewMode::Details); };
         toolbar->add_widget(std::move(details_btn));
 
         auto tree_btn = std::make_unique<Button>("");
-        tree_btn->set_tooltip("Tree View");
+        tree_btn->set_tooltip(_("Tree View"));
         tree_btn->set_icon(Application::instance().load_icon("view-list-tree", 16, "actions"));
         tree_btn->on_click = [this] { set_view_mode(ViewMode::Tree); };
         toolbar->add_widget(std::move(tree_btn));
 
-        auto show_hidden_btn = std::make_unique<Checkbox>("Show Hidden");
+        auto show_hidden_btn = std::make_unique<Checkbox>(_("Show Hidden"));
         show_hidden_btn->on_toggle = [this](bool checked) {
             show_hidden_ = checked;
             load_directory();
@@ -305,7 +306,7 @@ class DirChooserWidget : public VBoxLayout {
 
         auto path_row = std::make_unique<HBoxLayout>();
         path_row->set_spacing(5);
-        path_row->add_widget(std::make_unique<Label>("Path:"), 0);
+        path_row->add_widget(std::make_unique<Label>(_("Path:")), 0);
 
         auto path_input = std::make_unique<LineInput>();
         path_input->set_text(current_path_);
@@ -365,7 +366,7 @@ class DirChooserWidget : public VBoxLayout {
         button_row->set_spacing(8);
         button_row->add_widget(std::make_unique<Label>(), 1);
 
-        auto choose_btn = std::make_unique<Button>("Choose");
+        auto choose_btn = std::make_unique<Button>(_("Choose"));
         choose_btn->on_click = [this] {
             if (on_confirm) {
                 on_confirm(current_path_);
@@ -373,7 +374,7 @@ class DirChooserWidget : public VBoxLayout {
         };
         button_row->add_widget(std::move(choose_btn), 0);
 
-        auto cancel_btn = std::make_unique<Button>("Cancel");
+        auto cancel_btn = std::make_unique<Button>(_("Cancel"));
         cancel_btn->on_click = [this] {
             if (on_confirm) {
                 on_confirm(std::nullopt);
@@ -515,7 +516,7 @@ class DirChooserWidget : public VBoxLayout {
 } // namespace
 
 DirectoryDialog::DirectoryDialog(Window *parent)
-    : parent_(parent), title_("Choose Directory"), start_path_("/"), use_native_(true) {}
+    : parent_(parent), title_(_("Choose Directory")), start_path_("/"), use_native_(true) {}
 
 DirectoryDialog &DirectoryDialog::title(std::string_view t) {
     title_ = std::string(t);

@@ -1,0 +1,223 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " B"
+msgstr " B"
+
+msgid " GB"
+msgstr " GB"
+
+msgid " KB"
+msgstr " KB"
+
+msgid " MB"
+msgstr " MB"
+
+msgid "&Plugins"
+msgstr "&Complementos"
+
+msgid "Actual Size"
+msgstr "Tamaño real"
+
+msgid "All Files (*.*)"
+msgstr "Todos los archivos (*.*)"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Choose"
+msgstr "Elegir"
+
+msgid "Choose Directory"
+msgstr "Elegir carpeta"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Create New Folder"
+msgstr "Crear nueva carpeta"
+
+msgid "Cut"
+msgstr "Cortar"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Deletion"
+msgstr "Eliminación"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "Details View"
+msgstr "Vista de detalles"
+
+msgid "Editing"
+msgstr "Edición"
+
+msgid "File name:"
+msgstr "Nombre de archivo:"
+
+msgid "Files of type:"
+msgstr "Tipo de archivo:"
+
+msgid "Fit to Window"
+msgstr "Ajustar a la ventana"
+
+msgid "Go Back"
+msgstr "Atrás"
+
+msgid "Go Forward"
+msgstr "Adelante"
+
+msgid "Go to Home"
+msgstr "Ir a la carpeta personal"
+
+msgid "Icon View"
+msgstr "Vista de iconos"
+
+msgid "Icons"
+msgstr "Iconos"
+
+msgid "Left to Right"
+msgstr "De izquierda a derecha"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "List View"
+msgstr "Vista de lista"
+
+msgid "Loaded Window"
+msgstr "Ventana cargada"
+
+msgid "Look in:"
+msgstr "Buscar en:"
+
+msgid "Maximize"
+msgstr "Maximizar"
+
+msgid "Menu"
+msgstr "Menú"
+
+msgid "Minimize"
+msgstr "Minimizar"
+
+msgid "Modified"
+msgstr "Modificado"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "New"
+msgstr "Nuevo"
+
+msgid "No"
+msgstr "No"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open File"
+msgstr "Abrir archivo"
+
+msgid "Paste"
+msgstr "Pegar"
+
+msgid "Path:"
+msgstr "Ruta:"
+
+msgid "Redo"
+msgstr "Rehacer"
+
+msgid "Redo "
+msgstr "Rehacer "
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Right to Left"
+msgstr "De derecha a izquierda"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Save File"
+msgstr "Guardar archivo"
+
+msgid "Scroll to zoom, drag to pan, double-click to reset"
+msgstr "Desplaza para hacer zoom, arrastra para desplazar, haz doble clic para restablecer"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Select All"
+msgstr "Seleccionar todo"
+
+msgid "Show Hidden"
+msgstr "Mostrar elementos ocultos"
+
+msgid "Show Hidden Files"
+msgstr "Mostrar archivos ocultos"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Text Direction"
+msgstr "Dirección del texto"
+
+msgid "Transparency Grid"
+msgstr "Cuadrícula de transparencia"
+
+msgid "Tree View"
+msgstr "Vista de árbol"
+
+msgid "Typing"
+msgstr "Escritura"
+
+msgid "Undo"
+msgstr "Deshacer"
+
+msgid "Undo "
+msgstr "Deshacer "
+
+msgid "Up One Level"
+msgstr "Subir un nivel"
+
+msgid "View Options"
+msgstr "Opciones de vista"
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "Zoom In"
+msgstr "Acercar"
+
+msgid "Zoom Out"
+msgstr "Alejar"
+
+msgid "{} item"
+msgid_plural "{} items"
+msgstr[0] "{} elemento"
+msgstr[1] "{} elementos"

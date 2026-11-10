@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/message_box.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/button.hpp"
 #include "svision3/events.hpp"
@@ -122,20 +123,20 @@ MessageBox::Future MessageBox::show() {
 
     switch (buttons) {
     case MessageBoxButtons::Ok:
-        make_btn("OK", MessageBoxResult::Ok);
+        make_btn(_("OK"), MessageBoxResult::Ok);
         break;
     case MessageBoxButtons::OkCancel:
-        make_btn("OK", MessageBoxResult::Ok);
-        make_btn("Cancel", MessageBoxResult::Cancel);
+        make_btn(_("OK"), MessageBoxResult::Ok);
+        make_btn(_("Cancel"), MessageBoxResult::Cancel);
         break;
     case MessageBoxButtons::YesNo:
-        make_btn("Yes", MessageBoxResult::Yes);
-        make_btn("No", MessageBoxResult::No);
+        make_btn(_("Yes"), MessageBoxResult::Yes);
+        make_btn(_("No"), MessageBoxResult::No);
         break;
     case MessageBoxButtons::YesNoCancel:
-        make_btn("Yes", MessageBoxResult::Yes);
-        make_btn("No", MessageBoxResult::No);
-        make_btn("Cancel", MessageBoxResult::Cancel);
+        make_btn(_("Yes"), MessageBoxResult::Yes);
+        make_btn(_("No"), MessageBoxResult::No);
+        make_btn(_("Cancel"), MessageBoxResult::Cancel);
         break;
     }
 
@@ -236,20 +237,20 @@ std::future<MessageBoxResult> MessageBox::show_static(Window *parent, std::strin
 
     switch (buttons) {
     case MessageBoxButtons::Ok:
-        make_btn("OK", MessageBoxResult::Ok);
+        make_btn(_("OK"), MessageBoxResult::Ok);
         break;
     case MessageBoxButtons::OkCancel:
-        make_btn("OK", MessageBoxResult::Ok);
-        make_btn("Cancel", MessageBoxResult::Cancel);
+        make_btn(_("OK"), MessageBoxResult::Ok);
+        make_btn(_("Cancel"), MessageBoxResult::Cancel);
         break;
     case MessageBoxButtons::YesNo:
-        make_btn("Yes", MessageBoxResult::Yes);
-        make_btn("No", MessageBoxResult::No);
+        make_btn(_("Yes"), MessageBoxResult::Yes);
+        make_btn(_("No"), MessageBoxResult::No);
         break;
     case MessageBoxButtons::YesNoCancel:
-        make_btn("Yes", MessageBoxResult::Yes);
-        make_btn("No", MessageBoxResult::No);
-        make_btn("Cancel", MessageBoxResult::Cancel);
+        make_btn(_("Yes"), MessageBoxResult::Yes);
+        make_btn(_("No"), MessageBoxResult::No);
+        make_btn(_("Cancel"), MessageBoxResult::Cancel);
         break;
     }
 
