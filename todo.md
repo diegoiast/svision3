@@ -67,7 +67,7 @@ Version 0.9.x will be polished until version 1.0.0 is marked as "good enough".
 
 1. [x] Files: start dragging inside to select. Release button outside. Move
        mouse inside the grid widget, selection continues even though mouse is released.
-2. [ ] Hebrew () are reversed.
+2. [x] Hebrew () are reversed.
 
 
 ## Platform
