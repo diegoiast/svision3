@@ -15,10 +15,6 @@
 
 namespace svision3 {
 
-// How far the pointer must travel from the press before a drag on a maximized window's title bar
-// is treated as "the user wants to pull this window loose" rather than as a click.
-static constexpr auto drag_threshold = 5.0f;
-
 static auto widget_index(HBoxLayout const &layout, Widget const *widget) -> int {
     auto const &items = layout.items();
     for (auto i = 0; i < static_cast<int>(items.size()); ++i) {

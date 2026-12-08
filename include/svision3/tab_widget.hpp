@@ -183,6 +183,7 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     bool collapsed_ = false;
 
     bool dragging_ = false;
+    bool drag_active_ = false; // past drag_threshold; the tab actually follows the pointer
     int drag_tab_ = -1;
     float drag_start_x_ = 0;
     float drag_offset_x_ = 0;

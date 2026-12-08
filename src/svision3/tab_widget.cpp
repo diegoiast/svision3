@@ -865,9 +865,24 @@ auto TabWidget::handle_tab_drag(MouseEvent const &event) -> bool {
                      orientation_ == TabOrientation::WestVertical);
 
     if (event.type == MouseEvent::Type::Drag) {
-        pending_collapse_tab_ = -1; // real drag → cancel collapse-on-release
         auto mouse_pos = vertical ? event.position.y : event.position.x;
-        drag_offset_x_ = mouse_pos - drag_start_x_;
+        auto raw_offset = mouse_pos - drag_start_x_;
+
+        // Hold the tab in place until the pointer clears drag_threshold, so a
+        // slightly shaky click doesn't start moving it. Until then the press is
+        // still a press: the pending collapse survives the jitter.
+        if (!drag_active_) {
+            if (raw_offset * raw_offset < drag_threshold * drag_threshold) {
+                return true;
+            }
+            drag_active_ = true;
+            pending_collapse_tab_ = -1;
+            // Move the origin to where the threshold was crossed: the tab then
+            // follows the pointer 1:1 instead of jumping the whole threshold.
+            drag_start_x_ += raw_offset > 0 ? drag_threshold : -drag_threshold;
+            raw_offset = mouse_pos - drag_start_x_;
+        }
+        drag_offset_x_ = raw_offset;
 
         auto start_pos = 0.0f;
         if (leading_widget_) {
@@ -960,18 +975,23 @@ auto TabWidget::handle_tab_drag(MouseEvent const &event) -> bool {
         int collapse_tab = pending_collapse_tab_;
         pending_collapse_tab_ = -1;
         dragging_ = false;
+        drag_active_ = false;
         drag_offset_x_ = 0;
         drag_tab_ = -1;
         if (window_) {
             window_->request_redraw("tab change");
         }
         if (collapse_tab >= 0) {
+            // Within the threshold this was still a click, not a drag: collapse only
+            // if it ended over the same tab it started on, the same rule the
+            // non-dragging release path applies.
+            auto hr = hit_test_tab(event.position);
             auto is_collapsible_orientation =
                 (orientation_ == TabOrientation::West || orientation_ == TabOrientation::East ||
                  orientation_ == TabOrientation::WestVertical ||
                  orientation_ == TabOrientation::EastVertical ||
                  orientation_ == TabOrientation::South);
-            if (collapsible_ && is_collapsible_orientation) {
+            if (hr.tab == collapse_tab && collapsible_ && is_collapsible_orientation) {
                 set_collapsed(!collapsed_);
             }
         }
@@ -1096,6 +1116,7 @@ auto TabWidget::handle_mouse(MouseEvent const &event) -> bool {
                 pending_collapse_tab_ = hr.tab;
                 if (tabs_movable_) {
                     dragging_ = true;
+                    drag_active_ = false;
                     drag_tab_ = hr.tab;
                     auto v = (orientation_ == TabOrientation::East ||
                               orientation_ == TabOrientation::West ||
@@ -1115,6 +1136,7 @@ auto TabWidget::handle_mouse(MouseEvent const &event) -> bool {
             }
             if (tabs_movable_) {
                 dragging_ = true;
+                drag_active_ = false;
                 drag_tab_ = hr.tab;
                 auto vertical =
                     (orientation_ == TabOrientation::East || orientation_ == TabOrientation::West ||

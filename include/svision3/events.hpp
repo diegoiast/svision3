@@ -8,6 +8,11 @@
 
 namespace svision3 {
 
+// How far the pointer must travel from the press before the movement is
+// treated as a drag rather than a click with jitter. Shared by every widget
+// that starts a drag out of a press, so dragging feels the same everywhere.
+inline constexpr auto drag_threshold = 5.0f;
+
 struct MouseEvent {
     enum class Type { Press, Release, Move, Drag, Scroll, Leave };
     Type type = Type::Move;
