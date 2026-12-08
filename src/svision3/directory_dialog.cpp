@@ -276,8 +276,10 @@ class DirChooserWidget : public VBoxLayout {
 
         auto icon_btn = std::make_unique<Button>("");
         icon_btn->set_tooltip("Icon View");
-        icon_btn->set_icon(
-            Application::instance().load_icon("view-list-compact-symbolic", 16, "actions"));
+        // view-grid-symbolic: "view-list-compact-symbolic" is shipped by
+        // no theme (breeze/Adwaita carry view-grid instead), which left
+        // this button blank.
+        icon_btn->set_icon(Application::instance().load_icon("view-grid-symbolic", 16, "actions"));
         icon_btn->on_click = [this] { set_view_mode(ViewMode::Icons); };
         toolbar->add_widget(std::move(icon_btn));
 
@@ -354,10 +356,13 @@ class DirChooserWidget : public VBoxLayout {
         tree_view_ = tree.get();
         tree_view_->set_visible(false);
 
-        content->add_widget(std::move(grid), 1);
-        content->add_widget(std::move(table), 1);
-        content->add_widget(std::move(details), 1);
-        content->add_widget(std::move(tree), 1);
+        // Fill vertically: HBoxLayout's default cross-axis alignment is
+        // Center, which would pin each view to its size_hint height in the
+        // middle of the row instead of growing with the window.
+        content->add_widget(std::move(grid), 1, Alignment::Fill);
+        content->add_widget(std::move(table), 1, Alignment::Fill);
+        content->add_widget(std::move(details), 1, Alignment::Fill);
+        content->add_widget(std::move(tree), 1, Alignment::Fill);
 
         add_widget(std::move(content), 1);
 
@@ -464,13 +469,17 @@ class DirChooserWidget : public VBoxLayout {
                 if (!show_hidden_ && is_hidden(name, entry.path().string())) {
                     continue;
                 }
+                // Empty icon context on purpose: themes disagree on where
+                // inode-directory lives (breeze/Adwaita ship it under
+                // mimetypes, Yaru under places), so restricting the search
+                // to "places" finds nothing on most themes. Same choice as
+                // DirModel in file_browser_widget.cpp.
                 try {
                     auto mtime = std::filesystem::last_write_time(entry.path());
-                    items.push_back({name, XDG::IconMimeTypes::inodeDirectory,
-                                     XDG::IconContexts::places, mtime});
+                    items.push_back({name, XDG::IconMimeTypes::inodeDirectory, "", mtime});
                 } catch (...) {
-                    items.push_back({name, XDG::IconMimeTypes::inodeDirectory,
-                                     XDG::IconContexts::places, std::filesystem::file_time_type()});
+                    items.push_back({name, XDG::IconMimeTypes::inodeDirectory, "",
+                                     std::filesystem::file_time_type()});
                 }
             }
         } catch (...) {

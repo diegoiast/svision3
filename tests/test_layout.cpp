@@ -54,6 +54,28 @@ TEST_CASE("VBoxLayout skips hidden widgets", "[layout]") {
     REQUIRE(hint.height == h1);
 }
 
+// Cross-axis Fill is opt-in for HBoxLayout (its default is Center): a
+// child added without it keeps its size_hint height centered in the row
+// even when the row itself grows, e.g. with the window.
+TEST_CASE("HBoxLayout Fill alignment stretches children to the row height", "[layout]") {
+    auto layout = HBoxLayout{};
+
+    auto filled = std::make_unique<Button>("Fill");
+    auto *filled_ptr = filled.get();
+    auto const filled_hint_h = filled->size_hint().height;
+    layout.add_widget(std::move(filled), 1, Alignment::Fill);
+
+    auto centered = std::make_unique<Button>("Center");
+    auto *centered_ptr = centered.get();
+    auto const centered_hint_h = centered->size_hint().height;
+    layout.add_widget(std::move(centered), 1);
+
+    layout.set_rect({0, 0, 400, 300});
+
+    REQUIRE(filled_ptr->rect().height > filled_hint_h);
+    REQUIRE(centered_ptr->rect().height == centered_hint_h);
+}
+
 TEST_CASE("HBoxLayout size_hint accumulates widths", "[layout]") {
     HBoxLayout layout;
     auto b1 = std::make_unique<Button>("A");
