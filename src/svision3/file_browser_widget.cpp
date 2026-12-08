@@ -67,7 +67,7 @@ class DirModel : public ItemModel {
     }
 
     Icon icon_at(size_t row, size_t col, int size) const override {
-        if (col != 0 || row >= entries_.size()) {
+        if (col != 0 || row >= entries_.size() || !Application::has_instance()) {
             return nullptr;
         }
         auto const &e = entries_[row];
@@ -210,6 +210,7 @@ FileBrowserWidget &FileBrowserWidget::set_view_mode(ViewMode mode) {
         if (m->on_data_changed) {
             m->on_data_changed();
         }
+        auto_fit_tables();
     }
     return *this;
 }
@@ -267,10 +268,43 @@ bool FileBrowserWidget::handle_key(KeyEvent const &event) {
     return VBoxLayout::handle_key(event);
 }
 
+void FileBrowserWidget::auto_fit_tables() {
+    // The views cannot rely on their model on_data_changed handlers here:
+    // all three views share one model with a single notification slot, so
+    // only the last-constructed view's handler survives and the others
+    // never re-fit when entries (or the column count) change.
+    if (list_view_) {
+        list_view_->auto_fit_columns();
+    }
+    if (details_view_) {
+        details_view_->auto_fit_columns();
+    }
+}
+
+void FileBrowserWidget::reset_view_scroll() {
+    // A directory change replaces the entries wholesale, so scroll offsets
+    // and scrollbar ranges computed for the previous directory are stale.
+    // Re-derive each view's range from the new entries, then go to the top.
+    if (list_view_) {
+        list_view_->set_rect(list_view_->rect());
+        list_view_->scroll_to(0.0f, 0.0f);
+    }
+    if (details_view_) {
+        details_view_->set_rect(details_view_->rect());
+        details_view_->scroll_to(0.0f, 0.0f);
+    }
+    if (icon_grid_) {
+        icon_grid_->set_rect(icon_grid_->rect());
+        icon_grid_->ScrollableWidget::scroll_to(0.0f, 0.0f);
+    }
+}
+
 void FileBrowserWidget::load_directory() {
     auto *m = static_cast<DirModel *>(model_.get());
     m->set_detail_mode(view_mode_ == ViewMode::Details);
     m->set_entries(scan_dir(current_path_, sort_order_, dirs_first_, show_hidden_));
+    auto_fit_tables();
+    reset_view_scroll();
     if (path_input_) {
         path_input_->set_text(current_path_);
     }
@@ -362,7 +396,6 @@ void FileBrowserWidget::on_activated(size_t index) {
 }
 
 void FileBrowserWidget::setup_ui() {
-    auto &app = Application::instance();
     set_spacing(10);
     set_margins({10, 10, 10, 10});
 
@@ -374,7 +407,11 @@ void FileBrowserWidget::setup_ui() {
     auto make_icon_btn = [&](std::string_view icon_name, std::string_view fallback,
                              std::string_view context = XDG::IconContexts::actions) {
         auto btn = std::make_unique<Button>(std::string(fallback));
-        auto icon = app.load_icon(icon_name, 16, context);
+        // No Application instance means nowhere to load icons from (unit
+        // tests, embedded use) -- the fallback text already covers that.
+        auto icon = Application::has_instance()
+                        ? Application::instance().load_icon(icon_name, 16, context)
+                        : Icon{};
         if (icon) {
             btn->set_icon(icon);
             btn->set_text("");
@@ -464,6 +501,7 @@ void FileBrowserWidget::setup_ui() {
         if (m->on_data_changed) {
             m->on_data_changed();
         }
+        auto_fit_tables();
     };
     auto config_menu = std::make_shared<Menu>("");
     config_menu->add_action("Icons", [switch_view] { switch_view(ViewMode::Icons); });
@@ -489,6 +527,10 @@ void FileBrowserWidget::setup_ui() {
     auto list_tbl = std::make_unique<TableView>(model_);
     list_view_ = list_tbl.get();
     list_view_->set_show_header(false);
+    // Single-column table: stretch the name column to the widget width so
+    // list mode fills the row like a ListView instead of leaving dead
+    // space (or a horizontal scrollbar) past the fitted text.
+    list_view_->set_stretch_last_column(true);
     list_view_->auto_fit_columns();
     list_view_->on_item_activated = [this](size_t i) { on_activated(i); };
     list_view_->on_back_requested = [this] { navigate_back(); };

@@ -47,6 +47,12 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     TableView &set_column_width(int column, float width);
     float column_width(int column) const;
 
+    // When true, the last column expands to fill the viewport width (never
+    // shrinking below its fitted/stored width), so a single-column table
+    // behaves like a ListView. Off by default.
+    bool stretch_last_column() const { return stretch_last_column_; }
+    TableView &set_stretch_last_column(bool stretch);
+
     // Compares two cells of `column` and returns true if `a` sorts before `b`
     // (ascending order — TableView flips the result itself when the user has
     // sorted descending). Without one set, columns fall back to lexicographic
@@ -105,6 +111,7 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     void select_range_from_anchor();
     void notify_selection();
     void ensure_column_widths();
+    float displayed_column_width(int column) const;
 
     void rebuild_sort_index();
     size_t model_row(size_t display_row) const;
@@ -124,6 +131,7 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     bool alternating_ = false;
     bool multi_select_ = false;
     bool show_header_ = true;
+    bool stretch_last_column_ = false;
 
     int sort_column_ = -1;
     SortOrder sort_order_ = SortOrder::None;

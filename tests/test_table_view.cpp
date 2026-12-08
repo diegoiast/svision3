@@ -1,4 +1,5 @@
 #include "svision3/table_view.hpp"
+#include "svision3/theme.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_tostring.hpp>
 
@@ -183,6 +184,75 @@ TEST_CASE("TableView column_width enforces minimum", "[tableview]") {
     TableView tv(m);
     tv.set_column_width(0, 5.0f);
     REQUIRE(tv.column_width(0) >= 40.0f);
+}
+
+// Column 0 cells paint an icon before the text (see TableView::paint), so
+// auto-fit must budget for the icon and its gap -- measuring text width
+// alone leaves the longest cells clipped by exactly that much.
+TEST_CASE("TableView auto_fit_column budgets for column 0 icons", "[tableview]") {
+    struct IconModel : StringTableModel {
+        using StringTableModel::StringTableModel;
+
+        Icon icon_at(size_t row, size_t col, int) const override {
+            if (col != 0 || row >= row_count()) {
+                return nullptr;
+            }
+            auto data = std::make_shared<ImageData>();
+            data->width = 16;
+            data->height = 16;
+            data->channels = 4;
+            data->pixels.assign(16 * 16 * 4, 0xFF);
+            return data;
+        }
+    };
+
+    auto const long_text = std::string{"a-very-long-filename-for-truncation-test"};
+    auto m = std::make_shared<IconModel>(std::vector<std::string>{"Name"},
+                                         std::vector<std::vector<std::string>>{{long_text}});
+    TableView tv(m);
+    tv.auto_fit_columns();
+
+    auto const &style = Theme::current().style;
+    auto const font_size = Theme::current().palette.fonts.size;
+    auto const text_w = tv.measure_text(long_text, font_size).width;
+    auto const needed =
+        text_w + style.listView.item_padding_h + 16.0f + style.listView.item_padding;
+    REQUIRE(tv.column_width(0) >= needed);
+}
+
+// With stretch enabled the last column fills the viewport width instead of
+// stopping at its fitted width, adapting in both directions -- but never
+// below the fitted width, where horizontal scrolling takes over instead.
+TEST_CASE("TableView stretch_last_column fills the viewport width", "[tableview]") {
+    auto m = make_model();
+
+    auto plain = TableView{m};
+    plain.set_rect({0, 0, 400, 150});
+    plain.auto_fit_columns();
+    auto const fitted_last = plain.column_width(2);
+    REQUIRE_FALSE(plain.stretch_last_column());
+
+    auto tv = TableView{m};
+    tv.set_stretch_last_column(true);
+    REQUIRE(tv.stretch_last_column());
+    tv.set_rect({0, 0, 400, 150});
+    tv.auto_fit_columns();
+
+    // Non-last columns keep their fitted widths.
+    REQUIRE(tv.column_width(0) == plain.column_width(0));
+    REQUIRE(tv.column_width(1) == plain.column_width(1));
+    REQUIRE(tv.column_width(2) > fitted_last);
+
+    // Growing the widget grows the stretched column...
+    tv.set_rect({0, 0, 600, 150});
+    auto const wide = tv.column_width(2);
+    REQUIRE(wide > fitted_last);
+
+    // ...and shrinking it adapts back down, stopping at the fitted width.
+    tv.set_rect({0, 0, 400, 150});
+    REQUIRE(tv.column_width(2) < wide);
+    tv.set_rect({0, 0, 200, 150});
+    REQUIRE(tv.column_width(2) == fitted_last);
 }
 
 TEST_CASE("TableView multi_select toggle", "[tableview]") {

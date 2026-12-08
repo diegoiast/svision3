@@ -232,12 +232,26 @@ void TableView::auto_fit_column(int col) {
     auto max_w = measure_text(header, palette.fonts.size).width + sort_arrow_w;
     auto sample = std::min(nrows, size_t{100});
 
+    auto icon_w = 0.0f;
     for (auto r = size_t{0}; r < sample; r++) {
         auto w =
             measure_text(model_->cell_text(r, static_cast<size_t>(col)), palette.fonts.size).width;
         if (w > max_w) {
             max_w = w;
         }
+        // Column 0 paints an icon before its text (see paint(), which
+        // requests icon_at(row, 0, 16)); stop sampling once one is found,
+        // since every row's icon is requested at the same size.
+        if (col == 0 && icon_w == 0.0f) {
+            if (auto icon = model_->icon_at(r, 0, 16)) {
+                icon_w = static_cast<float>(icon->width);
+            }
+        }
+    }
+    if (icon_w > 0.0f) {
+        // draw_list_item() advances past the icon by its width plus the
+        // list-view gap; without this the longest cells clip by that much.
+        max_w += icon_w + theme.style.listView.item_padding;
     }
     column_widths_[col] = std::max(max_w + padding, style.min_column_width);
 }
@@ -271,9 +285,33 @@ TableView &TableView::set_column_width(int column, float width) {
 
 float TableView::column_width(int column) const {
     if (column >= 0 && column < static_cast<int>(column_widths_.size())) {
-        return column_widths_[column];
+        return displayed_column_width(column);
     }
     return Theme::current().style.tableView.default_column_width;
+}
+
+TableView &TableView::set_stretch_last_column(bool stretch) {
+    stretch_last_column_ = stretch;
+    update_scroll_state();
+    return *this;
+}
+
+float TableView::displayed_column_width(int column) const {
+    if (column < 0 || static_cast<size_t>(column) >= column_widths_.size()) {
+        return 0.0f;
+    }
+    auto width = column_widths_[column];
+    if (stretch_last_column_ && static_cast<size_t>(column) == column_widths_.size() - 1) {
+        // Fill whatever viewport width the earlier columns leave over, but
+        // never below the fitted width -- a narrower viewport scrolls
+        // horizontally instead of clipping the content.
+        auto others = 0.0f;
+        for (size_t i = 0; i + 1 < column_widths_.size(); ++i) {
+            others += column_widths_[i];
+        }
+        width = std::max(width, viewport_rect().width - others);
+    }
+    return width;
 }
 
 // ── Selection ────────────────────────────────────────────────────────────────
@@ -393,8 +431,8 @@ float TableView::total_content_height() const {
 
 float TableView::total_content_width() const {
     auto w = 0.0f;
-    for (auto cw : column_widths_) {
-        w += cw;
+    for (auto i = size_t{0}; i < column_widths_.size(); ++i) {
+        w += displayed_column_width(static_cast<int>(i));
     }
     return w;
 }
@@ -425,10 +463,11 @@ std::optional<size_t> TableView::row_at_y(float y) const {
 int TableView::column_at_x(float x) const {
     auto current_x = 0.0f;
     for (size_t i = 0; i < column_widths_.size(); ++i) {
-        if (x >= current_x && x < current_x + column_widths_[i]) {
+        auto cw = displayed_column_width(static_cast<int>(i));
+        if (x >= current_x && x < current_x + cw) {
             return static_cast<int>(i);
         }
-        current_x += column_widths_[i];
+        current_x += cw;
     }
     return -1;
 }
@@ -448,7 +487,7 @@ int TableView::header_resize_hit(float x, float y) const {
     auto grip_width = 8.0f;
 
     for (size_t i = 0; i < column_widths_.size(); ++i) {
-        current_x += column_widths_[i];
+        current_x += displayed_column_width(static_cast<int>(i));
         if (std::abs(x - current_x) < grip_width) {
             return static_cast<int>(i);
         }
@@ -501,7 +540,7 @@ void TableView::paint(Painter &painter) {
         painter.fill_rect(header_rect, header_bg);
 
         for (auto c = size_t{0}; c < ncols; c++) {
-            auto cw = column_widths_[c];
+            auto cw = displayed_column_width(static_cast<int>(c));
             auto sep_x = hx + cw;
 
             if (sep_x > vr.x && hx < vr.x + vr.width) {
@@ -547,7 +586,7 @@ void TableView::paint(Painter &painter) {
 
         auto cx = vr.x - scroll_x_;
         for (auto c = size_t{0}; c < ncols; c++) {
-            auto cw = column_widths_[c];
+            auto cw = displayed_column_width(static_cast<int>(c));
             if (cx + cw > vr.x && cx < vr.x + vr.width) {
                 auto cell_rect = Rect{cx, ry, cw, rh};
                 painter.push_clip({std::max(cx, vr.x), ry,
@@ -615,7 +654,7 @@ bool TableView::handle_mouse(MouseEvent const &event) {
             }
             resize_col_ = col;
             resize_start_x_ = event.position.x;
-            resize_start_w_ = column_widths_[col];
+            resize_start_w_ = displayed_column_width(col);
             return true;
         }
     }

@@ -6,12 +6,10 @@
 #include "svision3/button.hpp"
 #include "svision3/combobox.hpp"
 #include "svision3/icon_grid.hpp"
-#include "svision3/label.hpp"
 #include "svision3/layout.hpp"
 #include "svision3/line_input.hpp"
 #include "svision3/table_view.hpp"
 #include "svision3/widget.hpp"
-#include "svision3/xdg_icons.hpp"
 #include <functional>
 #include <memory>
 #include <string>
@@ -68,10 +66,14 @@ class FileBrowserWidget : public VBoxLayout, public Fluent<FileBrowserWidget> {
     ViewMode view_mode() const { return view_mode_; }
 
     IconGrid *icon_grid() const { return icon_grid_; }
+    TableView *list_view() const { return list_view_; }
+    TableView *details_view() const { return details_view_; }
 
   private:
     void setup_ui();
     void load_directory();
+    void auto_fit_tables();
+    void reset_view_scroll();
     void navigate_up();
     void navigate_back();
     void navigate_forward();

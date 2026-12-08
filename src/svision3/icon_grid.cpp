@@ -521,6 +521,10 @@ bool IconGrid::handle_key(KeyEvent const &event) {
 
 void IconGrid::set_rect(Rect const &rect) {
     if (rect_ == rect) {
+        // The content can change size at the same rect (e.g. a new model
+        // after a directory change), so the scrollbar range must still be
+        // re-derived even when the geometry has not moved.
+        clamp_scroll();
         return;
     }
 

@@ -374,6 +374,13 @@ Version 0.9.x will be polished until version 1.0.0 is marked as "good enough".
 17. [ ] Inline editing using model.
 18. [ ] Inline widgets, should be recycled. Currently - it needs
         `n` widgets, while it needs in theory only `k` (the height of the list widget).
+19. [ ] Make ItemModel::on_data_changed multicast (e.g. subscribe returning an RAII 
+        Subscription, the pattern Window already uses for focus changes), and have 
+        TableView/IconGrid/ListView subscribe instead of assign. This fixes the 
+        root cause everywhere — any two views sharing a model currently break each 
+        other the same way — and resurrects the IconGrid handler. Cost: touches 
+        every view, FilterAdapter, and existing tests that assign the callback 
+        directly. I'd treat this as a separate follow-up.
 
 ## Slider
 
