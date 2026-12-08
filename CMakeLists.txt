@@ -94,6 +94,7 @@ set(SVISION3_SOURCES
     src/svision3/file_browser_widget.cpp
     src/svision3/file_dialog.cpp
     src/svision3/directory_dialog.cpp
+    src/svision3/platform/mounts.cpp
     src/svision3/undo_stack.cpp
     src/svision3/slider.cpp
     src/svision3/splitter.cpp
@@ -693,6 +694,7 @@ add_executable(tests
     tests/test_list_view.cpp
     tests/test_main.cpp
     tests/test_menubar.cpp
+    tests/test_mounts.cpp
     tests/test_new_image_api.cpp
     tests/test_painter_polygon.cpp
     tests/test_progress_bar.cpp

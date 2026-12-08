@@ -4,6 +4,7 @@
 #include "svision3/file_browser_widget.hpp"
 #include "svision3/application.hpp"
 #include "svision3/menu.hpp"
+#include "svision3/platform/mounts.hpp"
 #include "svision3/types.hpp"
 #include "svision3/xdg_icons.hpp"
 #include <algorithm>
@@ -455,19 +456,7 @@ void FileBrowserWidget::setup_ui() {
     extras_row->set_spacing(4);
     extras_row->add_widget(std::make_unique<Label>("Look in:"));
 
-    std::vector<std::string> drives;
-#if defined(_WIN32)
-    if (GetLogicalDrives() > 0) {
-        for (char letter = 'A'; letter <= 'Z'; letter++) {
-            auto drive_root = std::string{} + letter + ":\\";
-            if (GetDriveTypeA(drive_root.c_str()) != DRIVE_NO_ROOT_DIR) {
-                drives.push_back(std::string{} + letter + ":");
-            }
-        }
-    }
-#else
-    drives.push_back("/");
-#endif
+    auto drives = mount_points();
     auto combo = std::make_unique<Combobox>(drives);
     combo->set_selected(0);
     combo->on_change = [this, raw = combo.get()](int) {

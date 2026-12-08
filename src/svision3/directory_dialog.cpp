@@ -11,6 +11,7 @@
 #include "svision3/layout.hpp"
 #include "svision3/line_input.hpp"
 #include "svision3/platform.hpp"
+#include "svision3/platform/mounts.hpp"
 #include "svision3/table_view.hpp"
 #include "svision3/tree_view.hpp"
 #include "svision3/window.hpp"
@@ -215,19 +216,7 @@ class DirChooserWidget : public VBoxLayout {
 
         toolbar->add_widget(std::make_unique<Label>("Look in:"), 0);
 
-        std::vector<std::string> drives;
-#if defined(_WIN32)
-        if (GetLogicalDrives() > 0) {
-            for (char letter = 'A'; letter <= 'Z'; letter++) {
-                auto drive_root = std::string{} + letter + ":\\";
-                if (GetDriveTypeA(drive_root.c_str()) != DRIVE_NO_ROOT_DIR) {
-                    drives.push_back(std::string{} + letter + ":");
-                }
-            }
-        }
-#else
-        drives.push_back("/");
-#endif
+        auto drives = mount_points();
 
         auto combo = std::make_unique<Combobox>(drives);
         combo->set_selected(0);
