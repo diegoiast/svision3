@@ -196,6 +196,17 @@ IconGrid &IconGrid::select_in_rect(Rect const &r) {
     return *this;
 }
 
+void IconGrid::end_rubber_selection() {
+    if (!rubber_selecting_) {
+        return;
+    }
+    rubber_selecting_ = false;
+    rubber_add_ = false;
+    if (on_selection_changed) {
+        on_selection_changed(selected_indices_);
+    }
+}
+
 Rect IconGrid::rubber_selection_rect() const {
     if (!rubber_selecting_) {
         return {};
@@ -302,6 +313,29 @@ bool IconGrid::handle_mouse(MouseEvent const &event) {
         return false;
     }
 
+    // Ending a drag must not depend on where the button comes up: the window
+    // captures the pointer for the whole drag, so a Release outside the
+    // viewport (or over a scrollbar) still reaches us, but the bounds check
+    // below would drop it and leave rubber_selecting_ stuck on.
+    if (event.type == MouseEvent::Type::Release && rubber_selecting_) {
+        end_rubber_selection();
+        if (window()) {
+            window()->request_redraw("mouse release");
+        }
+        return true;
+    }
+
+    // A Leave lands outside by definition, so it cannot pass the viewport
+    // test below either -- hover and tooltip cleanup has to happen first.
+    if (event.type == MouseEvent::Type::Leave) {
+        hovered_ = std::nullopt;
+        set_tooltip("");
+        if (window()) {
+            window()->request_redraw("mouse leave");
+        }
+        return true;
+    }
+
     if (handle_scrollbar_mouse(event)) {
         return true;
     }
@@ -353,21 +387,14 @@ bool IconGrid::handle_mouse(MouseEvent const &event) {
         }
         return true;
     case MouseEvent::Type::Move:
-        if (rubber_selecting_) {
-            rubber_end_ = p_scrolled;
-            auto rr = rubber_selection_rect();
-            if (!rubber_add_) {
-                selected_indices_.clear();
-            }
-            select_in_rect(rr);
-            if (!selected_indices_.empty()) {
-                cursor_ = *selected_indices_.begin();
-            }
-        } else {
-            if (hovered_ != index) {
-                hovered_ = index;
-                set_tooltip(hovered_ ? model_->tooltip(*hovered_) : std::string{});
-            }
+        // Every platform sends Drag while a button is held, so a Move here
+        // means the Release happened where we never saw it (outside the
+        // window, on a platform without a pointer grab) and the band is
+        // still on. End it instead of letting plain hovering select.
+        end_rubber_selection();
+        if (hovered_ != index) {
+            hovered_ = index;
+            set_tooltip(hovered_ ? model_->tooltip(*hovered_) : std::string{});
         }
         if (window()) {
             window()->request_redraw("mouse move");
@@ -390,22 +417,9 @@ bool IconGrid::handle_mouse(MouseEvent const &event) {
         }
         return true;
     case MouseEvent::Type::Release:
-        if (rubber_selecting_) {
-            rubber_selecting_ = false;
-            rubber_add_ = false;
-            if (on_selection_changed) {
-                on_selection_changed(selected_indices_);
-            }
-        }
+        end_rubber_selection();
         if (window()) {
             window()->request_redraw("mouse release");
-        }
-        return true;
-    case MouseEvent::Type::Leave:
-        hovered_ = std::nullopt;
-        set_tooltip("");
-        if (window()) {
-            window()->request_redraw("mouse leave");
         }
         return true;
     default:

@@ -250,3 +250,82 @@ TEST_CASE("IconGrid size_mismatch condition covers both directions", "[icongrid]
         REQUIRE(icon->width == grid.icon_size()); // exact match → no scaling
     }
 }
+
+// ---------------------------------------------------------------------------
+// Rubber-band selection and releases that land outside the grid
+// ---------------------------------------------------------------------------
+
+static auto grid_mouse_event(MouseEvent::Type type, float x, float y) -> MouseEvent {
+    MouseEvent event{};
+    event.type = type;
+    event.position = {x, y};
+    event.button = 0;
+    return event;
+}
+
+TEST_CASE("IconGrid rubber-band selection ends when released outside the grid", "[icongrid]") {
+    auto model = make_text_model(20);
+    IconGrid grid(model);
+    grid.set_rect({0, 0, 400, 300});
+
+    auto notifications = 0;
+    grid.on_selection_changed = [&](std::set<size_t> const &) { ++notifications; };
+
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Press, 10, 10));
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Drag, 300, 200));
+
+    auto const selected_after_drag = grid.selected_indices();
+    REQUIRE(!selected_after_drag.empty());
+    REQUIRE(grid.rubber_selection_rect().width > 0.0f);
+
+    auto const notifications_after_drag = notifications;
+
+    // The window captures the drag, so this Release reaches the grid even
+    // though it lands outside the viewport -- it must still end the band.
+    REQUIRE(grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Release, -50, -50)) == true);
+    REQUIRE(grid.rubber_selection_rect().width == 0.0f);
+    REQUIRE(notifications == notifications_after_drag + 1);
+
+    // Moving back inside with the button up must not resume the selection.
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Move, 15, 15));
+    REQUIRE(grid.selected_indices() == selected_after_drag);
+    REQUIRE(notifications == notifications_after_drag + 1);
+}
+
+TEST_CASE("IconGrid rubber-band selection ends on a Move with no button held", "[icongrid]") {
+    // Platforms without a pointer grab cannot deliver a Release that happens
+    // outside the window, so the button-up state is first visible as a plain
+    // Move (buttons held produce Drag everywhere). That Move must end the
+    // band instead of continuing it.
+    auto model = make_text_model(20);
+    IconGrid grid(model);
+    grid.set_rect({0, 0, 400, 300});
+
+    auto notifications = 0;
+    grid.on_selection_changed = [&](std::set<size_t> const &) { ++notifications; };
+
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Press, 10, 10));
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Drag, 300, 200));
+
+    auto const selected_after_drag = grid.selected_indices();
+    REQUIRE(!selected_after_drag.empty());
+
+    auto const notifications_after_drag = notifications;
+
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Move, 15, 15));
+    REQUIRE(grid.rubber_selection_rect().width == 0.0f);
+    REQUIRE(grid.selected_indices() == selected_after_drag);
+    REQUIRE(notifications == notifications_after_drag + 1);
+}
+
+TEST_CASE("IconGrid clears hover on Leave outside the grid", "[icongrid]") {
+    auto model = make_text_model(20);
+    IconGrid grid(model);
+    grid.set_rect({0, 0, 400, 300});
+
+    grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Move, 20, 20));
+    REQUIRE(grid.tooltip() == "Item 0");
+
+    REQUIRE(grid.handle_mouse(grid_mouse_event(MouseEvent::Type::Leave, -50, -50)) == true);
+    REQUIRE(grid.tooltip().empty());
+}

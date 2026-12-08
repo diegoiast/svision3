@@ -66,6 +66,7 @@ class IconGrid : public ScrollableWidget, public Fluent<IconGrid> {
     std::optional<size_t> item_at(Point p) const;
     void clamp_scroll();
     void scroll_to(size_t index);
+    void end_rubber_selection();
 
     std::shared_ptr<ItemModel> model_;
     int icon_size_ = 48;
