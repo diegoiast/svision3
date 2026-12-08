@@ -117,7 +117,12 @@ int main(int argc, char *argv[]) {
     spdlog::set_level(spdlog::level::debug);
 
     svision3::Application app;
-    app.set_icon_provider(std::make_unique<svision3::XdgImageLoader>("Faenza"));
+    if (!app.use_xdg_icons()) {
+        auto loader = std::make_unique<svision3::XdgImageLoader>();
+        loader->set_theme_path("./themes/Faenza");
+        app.set_icon_provider(std::move(loader));
+    }
+    // app.set_icon_provider(std::make_unique<svision3::XdgImageLoader>("Faenza"));
 
     std::string screenshot_path;
     for (int i = 1; i < argc; i++) {
