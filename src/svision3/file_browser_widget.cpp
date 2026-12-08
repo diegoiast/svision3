@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <set>
+#include <system_error>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -115,20 +116,31 @@ static std::vector<DirEntry> scan_dir(std::string const &path_str,
                                       FileBrowserWidget::SortOrder sort_order, bool dirs_first,
                                       bool show_hidden) {
     auto entries = std::vector<DirEntry>{};
-    try {
-        for (auto const &e : std::filesystem::directory_iterator(path_str)) {
-            auto name = e.path().filename().string();
-            if (name == "." || name == "..") {
-                continue;
-            }
-            if (!show_hidden && name.starts_with('.')) {
-                continue;
-            }
-            auto is_dir = e.is_directory();
-            std::uintmax_t sz = is_dir ? 0 : e.file_size();
-            entries.push_back({name, is_dir, sz, e.last_write_time(), {}, -1});
+    // Non-throwing calls with a per-entry error_code. The old try/catch wrapped
+    // the whole loop, so the first entry that could not be measured -- a FIFO
+    // has no file_size() (EOPNOTSUPP) -- silently ended the scan there and every
+    // entry readdir returned after it went missing from the listing.
+    std::error_code it_ec;
+    auto it = std::filesystem::directory_iterator(path_str, it_ec);
+    auto const last = std::filesystem::directory_iterator{};
+    for (; it != last && !it_ec; it.increment(it_ec)) {
+        auto const &e = *it;
+        auto name = e.path().filename().string();
+        if (name == "." || name == "..") {
+            continue;
         }
-    } catch (...) {
+        if (!show_hidden && name.starts_with('.')) {
+            continue;
+        }
+        std::error_code ec;
+        auto is_dir = e.is_directory(ec);
+        // Only a regular file has a size worth asking for; asking a FIFO, socket
+        // or device for one is what used to throw.
+        std::uintmax_t sz = 0;
+        if (!is_dir && e.is_regular_file(ec)) {
+            sz = e.file_size(ec);
+        }
+        entries.push_back({name, is_dir, sz, e.last_write_time(ec), {}, -1});
     }
 
     std::sort(entries.begin(), entries.end(),

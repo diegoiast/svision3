@@ -6,6 +6,11 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>
+#include <vector>
+
+#if !defined(_WIN32)
+#include <sys/stat.h>
+#endif
 
 using namespace svision3;
 
@@ -120,3 +125,42 @@ TEST_CASE("FileBrowserWidget resets view scroll on directory change", "[file-bro
 
     std::filesystem::remove_all(base);
 }
+
+// scan_dir() must get past an entry it cannot measure: on Linux a FIFO has no
+// file size, and file_size() throws for it. The scan used to run inside one
+// try/catch around the whole loop, so the first such entry ended it right there
+// and everything readdir returned after it vanished from the listing -- in a
+// real home directory that is how "src" went missing.
+#if !defined(_WIN32)
+TEST_CASE("FileBrowserWidget lists a directory through an entry with no file size",
+          "[file-browser]") {
+    auto const dir = std::filesystem::temp_directory_path() / "svision3_file_browser_fifo";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+
+    auto names = std::vector<std::string>{};
+    for (auto i = 0; i < 5; ++i) {
+        auto const name = "fifo_" + std::to_string(i);
+        // Every entry is a FIFO, so whichever one readdir yields first would
+        // have aborted the old scan: the check does not depend on its order.
+        REQUIRE(::mkfifo((dir / name).c_str(), 0600) == 0);
+        names.push_back(name);
+    }
+
+    auto browser = FileBrowserWidget{};
+    browser.set_current_path(dir.string());
+
+    auto const model = browser.list_view()->model();
+    REQUIRE(model != nullptr);
+    REQUIRE(model->row_count() == names.size());
+    for (auto const &name : names) {
+        auto found = false;
+        for (auto r = size_t{0}; r < model->row_count(); ++r) {
+            found = found || model->cell_text(r, 0) == name;
+        }
+        CHECK(found);
+    }
+
+    std::filesystem::remove_all(dir);
+}
+#endif
