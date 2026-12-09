@@ -298,8 +298,12 @@ void IconGrid::paint(Painter &painter) {
 
     if (rubber_selecting_) {
         auto rr = rubber_selection_rect();
-        painter.fill_rect(rr, {0.2f, 0.2f, 0.6f, 0.3f});
-        painter.draw_rect(rr, {0.2f, 0.2f, 0.6f, 1.0f}, 1.0f);
+        auto fill_color =
+            theme.palette.background_hovered.value_or(theme.palette.highlight).with_alpha(0.3f);
+        auto border_color = fill_color.with_alpha(1.f);
+
+        painter.fill_rect(rr, fill_color);
+        painter.draw_rect(rr, border_color, 1.0f);
     }
 
     painter.pop_translation();
