@@ -1,0 +1,113 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Add"
+msgstr "Añadir"
+
+msgid "Allocation"
+msgstr "Asignación"
+
+msgid "Candlestick"
+msgstr "Velas"
+
+msgid "Candlestick (OHLC)"
+msgstr "Velas (OHLC)"
+
+msgid "Close < Open (Down)"
+msgstr "Cierre < Apertura (Bajada)"
+
+msgid "Close > Open (Up)"
+msgstr "Cierre > Apertura (Subida)"
+
+msgid "Correlation"
+msgstr "Correlación"
+
+msgid "Daily Return (%)"
+msgstr "Rendimiento diario (%)"
+
+msgid "Daily Return Correlation"
+msgstr "Correlación de rendimientos diarios"
+
+msgid "Daily Return Distribution"
+msgstr "Distribución de rendimientos diarios"
+
+msgid "Distribution"
+msgstr "Distribución"
+
+msgid "Enter a ticker symbol and click Add"
+msgstr "Introduce un símbolo bursátil y pulsa Añadir"
+
+msgid "Frequency"
+msgstr "Frecuencia"
+
+msgid "Loading {}..."
+msgstr "Cargando {}..."
+
+msgid "Normalized Returns"
+msgstr "Rendimientos normalizados"
+
+msgid "Portfolio Allocation"
+msgstr "Asignación de la cartera"
+
+msgid "Price"
+msgstr "Precio"
+
+msgid "Price (USD)"
+msgstr "Precio (USD)"
+
+msgid "Quit"
+msgstr "Salir"
+
+msgid "Return (%)"
+msgstr "Rendimiento (%)"
+
+msgid "Returns"
+msgstr "Rendimientos"
+
+msgid "Stacked Vol"
+msgstr "Vol. apilado"
+
+msgid "Stacked Volume"
+msgstr "Volumen apilado"
+
+msgid "Stock Price"
+msgstr "Precio de la acción"
+
+msgid "Stock Viewer"
+msgstr "Visor de acciones"
+
+msgid "Theme:"
+msgstr "Tema:"
+
+msgid "Ticker (e.g. AAPL)"
+msgstr "Símbolo (p. ej. AAPL)"
+
+msgid "Trading Day"
+msgstr "Día de cotización"
+
+msgid "Trading Volume"
+msgstr "Volumen de negociación"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "{} Daily Return (%)"
+msgstr "Rendimiento diario de {} (%)"
+
+msgid "{} vs {}"
+msgstr "{} frente a {}"
+
+msgid "{} | Open: {:.2f} | Close: {:.2f} | High: {:.2f} | "
+msgstr "{} | Apertura: {:.2f} | Cierre: {:.2f} | Máx.: {:.2f} | "
+
+msgid "{}: fetch failed ({})"
+msgstr "{}: error de obtención ({})"
+
+msgid "{}: no data returned"
+msgstr "{}: no se devolvieron datos"

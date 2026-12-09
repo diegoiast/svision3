@@ -1,0 +1,434 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "## SVision3\n\n"
+msgstr "## SVision3\n\n"
+
+msgid "&Dark"
+msgstr "&כהה"
+
+msgid "&Edit"
+msgstr "&עריכה"
+
+msgid "&File"
+msgstr "&קובץ"
+
+msgid "&Help"
+msgstr "&עזרה"
+
+msgid "&Light"
+msgstr "&בהיר"
+
+msgid "&Quit"
+msgstr "י&ציאה"
+
+msgid "&Username:"
+msgstr "&שם משתמש:"
+
+msgid "About"
+msgstr "אודות"
+
+msgid "About SVision3"
+msgstr "אודות SVision3"
+
+msgid "Album"
+msgstr "אלבום"
+
+msgid "Archive"
+msgstr "ארכיון"
+
+msgid "Audio"
+msgstr "שמע"
+
+msgid "Auto &repeat"
+msgstr "&חזרה אוטומטית"
+
+msgid "Browser"
+msgstr "דפדפן"
+
+msgid "Calculator"
+msgstr "מחשבון"
+
+msgid "Choose Directory"
+msgstr "בחירת תיקייה"
+
+msgid "Choose Directory..."
+msgstr "בחירת תיקייה..."
+
+msgid "Computer"
+msgstr "מחשב"
+
+msgid "Connecting..."
+msgstr "מתחבר..."
+
+msgid "Copy"
+msgstr "העתקה"
+
+msgid "Count: 0"
+msgstr "כמות: 0"
+
+msgid "Count: {}"
+msgstr "כמות: {}"
+
+msgid "Cut"
+msgstr "גזירה"
+
+msgid "Declarative Kitchen sink"
+msgstr "הדגמת רכיבי Declarative"
+
+msgid "Delay (ms):"
+msgstr "השהיה (מילישניות):"
+
+msgid "Disabled"
+msgstr "מושבת"
+
+msgid "Document"
+msgstr "מסמך"
+
+msgid "Duration"
+msgstr "משך"
+
+msgid "East 1"
+msgstr "מזרח 1"
+
+msgid "East 1 Content"
+msgstr "תוכן מזרח 1"
+
+msgid "East 2"
+msgstr "מזרח 2"
+
+msgid "East 2 Content"
+msgstr "תוכן מזרח 2"
+
+msgid "מזרח 3"
+msgstr "מזרח 3"
+
+msgid "East 3 Content"
+msgstr "תוכן מזרח 3"
+
+msgid "East 4"
+msgstr "מזרח 4"
+
+msgid "East 4 Content"
+msgstr "תוכן מזרח 4"
+
+msgid "East 5"
+msgstr "מזרח 5"
+
+msgid "East 5 Content"
+msgstr "תוכן מזרח 5"
+
+msgid "Editor"
+msgstr "עורך"
+
+msgid "Email address (visual)"
+msgstr "כתובת דוא״ל (חזותית)"
+
+msgid "Empty"
+msgstr "ריק"
+
+msgid "Enable &notifications"
+msgstr "הפעלת &התראות"
+
+msgid "Enter username"
+msgstr "הזן שם משתמש"
+
+msgid "Error"
+msgstr "שגיאה"
+
+msgid "Executable"
+msgstr "קובץ הפעלה"
+
+msgid "Exit"
+msgstr "יציאה"
+
+msgid "Export JSON"
+msgstr "ייצוא JSON"
+
+msgid "Export Window to JSON"
+msgstr "ייצוא החלון לקובץ JSON"
+
+msgid "Export to JSON"
+msgstr "ייצוא ל-JSON"
+
+msgid "Filter songs..."
+msgstr "סינון שירים..."
+
+msgid "Folder"
+msgstr "תיקייה"
+
+msgid "Game"
+msgstr "משחק"
+
+msgid "Grid"
+msgstr "רשת"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "Harddisk"
+msgstr "דיסק קשיח"
+
+msgid "Icon Size:"
+msgstr "גודל סמלים:"
+
+msgid "Image"
+msgstr "תמונה"
+
+msgid "Increase count"
+msgstr "הגדלת הכמות"
+
+msgid "Increase the counter"
+msgstr "הגדלת המונה"
+
+msgid "Info"
+msgstr "מידע"
+
+msgid "Inputs"
+msgstr "קלטים"
+
+msgid "Invalid"
+msgstr "לא תקין"
+
+msgid "Keyboard"
+msgstr "מקלדת"
+
+msgid "Light Theme"
+msgstr "ערכת נושא בהירה"
+
+msgid "Main"
+msgstr "ראשי"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Mouse"
+msgstr "עכבר"
+
+msgid "New"
+msgstr "חדש"
+
+msgid "Numbers only (blocking)"
+msgstr "ספרות בלבד (חסימת קלט אחר)"
+
+msgid "OK"
+msgstr "אישור"
+
+msgid "Open"
+msgstr "פתיחה"
+
+msgid "Open Document"
+msgstr "פתיחת מסמך"
+
+msgid "Open File"
+msgstr "פתיחת קובץ"
+
+msgid "Open Image"
+msgstr "פתיחת תמונה"
+
+msgid "Open..."
+msgstr "פתיחה..."
+
+msgid "Other"
+msgstr "אחר"
+
+msgid "Password"
+msgstr "סיסמה"
+
+msgid "Paste"
+msgstr "הדבקה"
+
+msgid "Platform: {} | Painter: {}"
+msgstr "פלטפורמה: {} | מנוע ציור: {}"
+
+msgid "Platform: {} | Painter: {} | DPI scale: {:.3f}"
+msgstr "פלטפורמה: {} | מנוע ציור: {} | קנה מידה של DPI: {:.3f}"
+
+msgid "Preview"
+msgstr "תצוגה מקדימה"
+
+msgid "Processing"
+msgstr "בעיבוד"
+
+msgid "Question"
+msgstr "שאלה"
+
+msgid "Ready"
+msgstr "מוכן"
+
+msgid "Recent &Files"
+msgstr "קבצים &אחרונים"
+
+msgid "Redo"
+msgstr "ביצוע מחדש"
+
+msgid "Regular input"
+msgstr "קלט רגיל"
+
+msgid "Removable"
+msgstr "נשלף"
+
+msgid "Save"
+msgstr "שמירה"
+
+msgid "Save As..."
+msgstr "שמירה בשם..."
+
+msgid "Save File"
+msgstr "שמירת קובץ"
+
+msgid "Scale Icons"
+msgstr "שינוי קנה מידה של סמלים"
+
+msgid "Scanning"
+msgstr "סריקה"
+
+msgid "Show debug frames"
+msgstr "הצגת מסגרות ניפוי שגיאות"
+
+msgid "Show performance stats"
+msgstr "הצגת נתוני ביצועים"
+
+msgid "Show widget inspector"
+msgstr "הצגת מפקח הרכיבים"
+
+msgid "Simulated delay per item (ms)"
+msgstr "השהיה מדומה לכל פריט (מילישניות)"
+
+msgid "Song"
+msgstr "שיר"
+
+msgid "Songs"
+msgstr "שירים"
+
+msgid "South 1"
+msgstr "דרום 1"
+
+msgid "South 1 Content"
+msgstr "תוכן דרום 1"
+
+msgid "South 2"
+msgstr "דרום 2"
+
+msgid "South 2 Content"
+msgstr "תוכן דרום 2"
+
+msgid "South 3"
+msgstr "דרום 3"
+
+msgid "South 3 Content"
+msgstr "תוכן דרום 3"
+
+msgid "South 4"
+msgstr "דרום 4"
+
+msgid "South 4 Content"
+msgstr "תוכן דרום 4"
+
+msgid "South 5"
+msgstr "דרום 5"
+
+msgid "South 5 Content"
+msgstr "תוכן דרום 5"
+
+msgid "System"
+msgstr "מערכת"
+
+msgid "Table"
+msgstr "טבלה"
+
+msgid "Tabs"
+msgstr "כרטיסיות"
+
+msgid "Terminal"
+msgstr "מסוף"
+
+msgid "This checkbox cycles through 3 states (Alt+S)"
+msgstr "תיבת סימון זו עוברת בין שלושה מצבים (Alt+S)"
+
+msgid "This command is disabled"
+msgstr "פקודה זו מושבתת"
+
+msgid "This text cannot be edited"
+msgstr "לא ניתן לערוך טקסט זה"
+
+msgid "Toast"
+msgstr "הודעת צץ"
+
+msgid "Toast #{}"
+msgstr "הודעת צץ מס' {}"
+
+msgid "Toggle desktop notifications (Alt+N)"
+msgstr "הפעלה או כיבוי של התראות שולחן העבודה (Alt+N)"
+
+msgid "Toggle me"
+msgstr "החלפת מצב"
+
+msgid "Tree"
+msgstr "עץ"
+
+msgid "Tri-&state option"
+msgstr "אפשרות &תלת-מצבית"
+
+msgid "Undo"
+msgstr "ביטול"
+
+msgid "Use GitHub CSS"
+msgstr "שימוש ב-CSS של GitHub"
+
+msgid "Use native dialogs"
+msgstr "שימוש בתיבות דו-שיח מקוריות"
+
+msgid "Valid"
+msgstr "תקין"
+
+msgid "Video"
+msgstr "וידאו"
+
+msgid "Warning"
+msgstr "אזהרה"
+
+msgid "West 1"
+msgstr "מערב 1"
+
+msgid "West 1 Content"
+msgstr "תוכן מערב 1"
+
+msgid "West 2"
+msgstr "מערב 2"
+
+msgid "West 2 Content"
+msgstr "תוכן מערב 2"
+
+msgid "West 3"
+msgstr "מערב 3"
+
+msgid "West 3 Content"
+msgstr "תוכן מערב 3"
+
+msgid "West 4"
+msgstr "מערב 4"
+
+msgid "West 4 Content"
+msgstr "תוכן מערב 4"
+
+msgid "West 5"
+msgstr "מערב 5"
+
+msgid "West 5 Content"
+msgstr "תוכן מערב 5"
+
+msgid "Year"
+msgstr "שנה"
+
+msgid "[none]"
+msgstr "[ללא]"
+
+msgid "{}px"
+msgstr "{}פיקסל"

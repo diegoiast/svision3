@@ -3,6 +3,8 @@
 
 #include "process_info.hpp"
 
+#include "i18n/translate.hpp"
+
 #include <fmt/format.h>
 
 #include <algorithm>
@@ -28,26 +30,26 @@ struct ProcSample {
     char state = '?';
 };
 
-std::string_view state_name(char c) {
+std::string state_name(char c) {
     switch (c) {
     case 'R':
-        return "Running";
+        return _("Running");
     case 'S':
-        return "Sleeping";
+        return _("Sleeping");
     case 'D':
-        return "Disk Sleep";
+        return _("Disk Sleep");
     case 'Z':
-        return "Zombie";
+        return _("Zombie");
     case 'T':
-        return "Stopped";
+        return _("Stopped");
     case 't':
-        return "Tracing";
+        return _("Tracing");
     case 'X':
-        return "Dead";
+        return _("Dead");
     case 'I':
-        return "Idle";
+        return _("Idle");
     default:
-        return "Unknown";
+        return _("Unknown");
     }
 }
 
@@ -110,7 +112,7 @@ std::string read_proc_exe(int pid) {
     auto len =
         ::readlink(("/proc/" + std::to_string(pid) + "/exe").c_str(), buf.data(), buf.size() - 1);
     if (len <= 0) {
-        return "(unavailable)";
+        return _("(unavailable)");
     }
     return std::string(buf.data(), static_cast<size_t>(len));
 }
@@ -124,7 +126,7 @@ std::string read_proc_cmdline(int pid) {
     while (!raw.empty() && raw.back() == ' ') {
         raw.pop_back();
     }
-    return raw.empty() ? "(unavailable)" : raw;
+    return raw.empty() ? _("(unavailable)") : raw;
 }
 
 std::string read_proc_comm(int pid) {
@@ -232,14 +234,14 @@ ProcessDetail get_process_detail(int pid) {
         }
     }
 
-    detail.user = std::string("uid ") + std::to_string(uid);
+    detail.user = fmt::format(fmt::runtime(_("uid {}")), uid);
     if (uid >= 0) {
         if (auto *pw = getpwuid(static_cast<uid_t>(uid))) {
             detail.user = pw->pw_name;
         }
     }
 
-    detail.parent = ppid > 0 ? fmt::format("{} ({})", read_proc_comm(ppid), ppid) : "none";
+    detail.parent = ppid > 0 ? fmt::format("{} ({})", read_proc_comm(ppid), ppid) : _("none");
 
     auto boot_time = read_boot_time_epoch();
     if (boot_time > 0) {
@@ -263,14 +265,14 @@ std::string format_tooltip(ProcessDetail const &d) {
     // separators on one line -- list items always render on their own line,
     // whereas a single '\n' inside a paragraph is just a soft break (a space)
     // under CommonMark, so a "joined" version would collapse back to one line.
-    return fmt::format("**{}**  (pid {})\n\n"
-                       "- **Exe:** {}\n"
-                       "- **User:** {}\n"
-                       "- **Parent:** {}\n"
-                       "- **Priority:** {} (nice {})\n"
-                       "- **Memory:** {:.1f} MB (peak {:.1f} MB, swap {:.1f} MB)\n"
-                       "- **Started:** {}\n"
-                       "- **Cmd:** {}\n",
+    return fmt::format(fmt::runtime(_("**{}**  (pid {})\n\n"
+                                      "- **Exe:** {}\n"
+                                      "- **User:** {}\n"
+                                      "- **Parent:** {}\n"
+                                      "- **Priority:** {} (nice {})\n"
+                                      "- **Memory:** {:.1f} MB (peak {:.1f} MB, swap {:.1f} MB)\n"
+                                      "- **Started:** {}\n"
+                                      "- **Cmd:** {}\n")),
                        d.name, d.pid, d.exe_path, d.user, d.parent, d.priority, d.nice,
                        static_cast<float>(d.vm_size_kb) / 1024.0f,
                        static_cast<float>(d.vm_peak_kb) / 1024.0f,
@@ -282,37 +284,37 @@ std::string format_tooltip(ProcessDetail const &d) {
 // application-defined and meaningless to offer generically in a menu.
 std::vector<SignalAction> available_signals() {
     return {
-        {"SIGHUP (1) -- Hangup", SIGHUP},
-        {"SIGINT (2) -- Interrupt", SIGINT},
-        {"SIGQUIT (3) -- Quit", SIGQUIT},
-        {"SIGILL (4) -- Illegal instruction", SIGILL},
-        {"SIGTRAP (5) -- Trace/breakpoint trap", SIGTRAP},
-        {"SIGABRT (6) -- Abort", SIGABRT},
-        {"SIGBUS (7) -- Bus error", SIGBUS},
-        {"SIGFPE (8) -- Floating point exception", SIGFPE},
-        {"SIGKILL (9) -- Kill", SIGKILL},
-        {"SIGUSR1 (10) -- User-defined 1", SIGUSR1},
-        {"SIGSEGV (11) -- Segmentation fault", SIGSEGV},
-        {"SIGUSR2 (12) -- User-defined 2", SIGUSR2},
-        {"SIGPIPE (13) -- Broken pipe", SIGPIPE},
-        {"SIGALRM (14) -- Alarm clock", SIGALRM},
-        {"SIGTERM (15) -- Terminate", SIGTERM},
-        {"SIGSTKFLT (16) -- Stack fault", SIGSTKFLT},
-        {"SIGCHLD (17) -- Child status changed", SIGCHLD},
-        {"SIGCONT (18) -- Continue", SIGCONT},
-        {"SIGSTOP (19) -- Stop", SIGSTOP},
-        {"SIGTSTP (20) -- Terminal stop", SIGTSTP},
-        {"SIGTTIN (21) -- Background read from tty", SIGTTIN},
-        {"SIGTTOU (22) -- Background write to tty", SIGTTOU},
-        {"SIGURG (23) -- Urgent socket condition", SIGURG},
-        {"SIGXCPU (24) -- CPU time limit exceeded", SIGXCPU},
-        {"SIGXFSZ (25) -- File size limit exceeded", SIGXFSZ},
-        {"SIGVTALRM (26) -- Virtual alarm clock", SIGVTALRM},
-        {"SIGPROF (27) -- Profiling timer expired", SIGPROF},
-        {"SIGWINCH (28) -- Window resize", SIGWINCH},
-        {"SIGIO (29) -- I/O now possible", SIGIO},
-        {"SIGPWR (30) -- Power failure", SIGPWR},
-        {"SIGSYS (31) -- Bad system call", SIGSYS},
+        {_("SIGHUP (1) -- Hangup"), SIGHUP},
+        {_("SIGINT (2) -- Interrupt"), SIGINT},
+        {_("SIGQUIT (3) -- Quit"), SIGQUIT},
+        {_("SIGILL (4) -- Illegal instruction"), SIGILL},
+        {_("SIGTRAP (5) -- Trace/breakpoint trap"), SIGTRAP},
+        {_("SIGABRT (6) -- Abort"), SIGABRT},
+        {_("SIGBUS (7) -- Bus error"), SIGBUS},
+        {_("SIGFPE (8) -- Floating point exception"), SIGFPE},
+        {_("SIGKILL (9) -- Kill"), SIGKILL},
+        {_("SIGUSR1 (10) -- User-defined 1"), SIGUSR1},
+        {_("SIGSEGV (11) -- Segmentation fault"), SIGSEGV},
+        {_("SIGUSR2 (12) -- User-defined 2"), SIGUSR2},
+        {_("SIGPIPE (13) -- Broken pipe"), SIGPIPE},
+        {_("SIGALRM (14) -- Alarm clock"), SIGALRM},
+        {_("SIGTERM (15) -- Terminate"), SIGTERM},
+        {_("SIGSTKFLT (16) -- Stack fault"), SIGSTKFLT},
+        {_("SIGCHLD (17) -- Child status changed"), SIGCHLD},
+        {_("SIGCONT (18) -- Continue"), SIGCONT},
+        {_("SIGSTOP (19) -- Stop"), SIGSTOP},
+        {_("SIGTSTP (20) -- Terminal stop"), SIGTSTP},
+        {_("SIGTTIN (21) -- Background read from tty"), SIGTTIN},
+        {_("SIGTTOU (22) -- Background write to tty"), SIGTTOU},
+        {_("SIGURG (23) -- Urgent socket condition"), SIGURG},
+        {_("SIGXCPU (24) -- CPU time limit exceeded"), SIGXCPU},
+        {_("SIGXFSZ (25) -- File size limit exceeded"), SIGXFSZ},
+        {_("SIGVTALRM (26) -- Virtual alarm clock"), SIGVTALRM},
+        {_("SIGPROF (27) -- Profiling timer expired"), SIGPROF},
+        {_("SIGWINCH (28) -- Window resize"), SIGWINCH},
+        {_("SIGIO (29) -- I/O now possible"), SIGIO},
+        {_("SIGPWR (30) -- Power failure"), SIGPWR},
+        {_("SIGSYS (31) -- Bad system call"), SIGSYS},
     };
 }
 

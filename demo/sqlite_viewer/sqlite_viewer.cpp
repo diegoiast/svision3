@@ -1,3 +1,6 @@
+#include "demo_translations.hpp"
+#include "i18n/catalog.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/button.hpp"
 #include "svision3/combobox.hpp"
@@ -11,6 +14,7 @@
 #include "db/connection.hpp"
 #include "svision3/file_dialog.hpp"
 
+#include <fmt/format.h>
 #include <memory>
 #include <spdlog/spdlog.h>
 #include <string>
@@ -80,7 +84,7 @@ static std::vector<std::string> get_tables(std::string const &schema) {
 
 static void run_query(std::string const &sql, std::shared_ptr<svision3::StringTableModel> &model) {
     if (!g_db) {
-        model->set_data({"Error"}, {{"No database open"}});
+        model->set_data({_("Error")}, {{_("No database open")}});
         return;
     }
     spdlog::info("SQL: {}", sql);
@@ -112,7 +116,7 @@ static void run_query(std::string const &sql, std::shared_ptr<svision3::StringTa
         model->set_data(std::move(headers), std::move(rows));
     } catch (db::Error const &e) {
         spdlog::error("SQL error: {}", e.what());
-        model->set_data({"Error"}, {{e.what()}});
+        model->set_data({_("Error")}, {{e.what()}});
     }
 }
 
@@ -130,7 +134,7 @@ static void open_database(ViewerState &vs, std::string const &path) {
         g_db = db::open("sqlite:" + path);
     } catch (db::Error const &e) {
         spdlog::error("Cannot open '{}': {}", path, e.what());
-        vs.status->set_text("Error: " + std::string(e.what()));
+        vs.status->set_text(fmt::format(fmt::runtime(_("Error: {}")), e.what()));
         return;
     }
 
@@ -152,29 +156,36 @@ static void open_database(ViewerState &vs, std::string const &path) {
         vs.query_input->set_text("SELECT * FROM " + quote_id(table) + " LIMIT 1000");
         auto sql = vs.query_input->text();
         run_query(sql, vs.table_model);
-        vs.status->set_text(std::to_string(vs.table_model->row_count()) + " row(s), " +
-                            std::to_string(vs.table_model->column_count()) + " column(s)");
+        vs.status->set_text(fmt::format(fmt::runtime(_("{} row(s), {} column(s)")),
+                                        vs.table_model->row_count(),
+                                        vs.table_model->column_count()));
     } else {
         vs.query_input->set_text("");
-        vs.table_model->set_data({"(no tables)"}, {});
+        vs.table_model->set_data({_("(no tables)")}, {});
         vs.status->set_text(path);
     }
 }
+
+namespace demo_i18n {
+auto register_local_cataglog() -> void;
+};
 
 int main(int argc, char *argv[]) {
     spdlog::set_level(spdlog::level::debug);
 
     svision3::Application app;
+    demo_i18n::register_local_cataglog();
+
     // Raw pointer for ViewerState and the callbacks below: Application owns the
     // window for the process lifetime, and several of these end up on widgets
     // the window itself owns, where a shared capture would be a cycle.
-    auto window_owner = app.create_window("SQLite Viewer", {800, 600});
+    auto window_owner = app.create_window(_("SQLite Viewer"), {800, 600});
     auto *window = window_owner.get();
 
     ViewerState vs;
     vs.window = window;
     vs.table_model =
-        std::make_shared<svision3::StringTableModel>(std::vector<std::string>{"(no data)"});
+        std::make_shared<svision3::StringTableModel>(std::vector<std::string>{_("(no data)")});
 
     auto root = std::make_unique<svision3::VBoxLayout>();
     root->set_margins({12, 12, 12, 12});
@@ -184,10 +195,10 @@ int main(int argc, char *argv[]) {
     auto toolbar = std::make_unique<svision3::HBoxLayout>();
     toolbar->set_spacing(8);
 
-    auto open_btn = std::make_unique<svision3::Button>("&Open...");
+    auto open_btn = std::make_unique<svision3::Button>(_("&Open..."));
     open_btn->on_click = [&vs] {
         svision3::FileDialog(vs.window)
-            .add_filter("SQLite databases", "*.db *.sqlite *.sqlite3 *.db3")
+            .add_filter(_("SQLite databases"), "*.db *.sqlite *.sqlite3 *.db3")
             .use_native()
             .open()
             .then([&vs](svision3::FileDialog::Result path) {
@@ -200,14 +211,14 @@ int main(int argc, char *argv[]) {
 
     auto schema_combo = std::make_unique<svision3::Combobox>();
     vs.schema_combo = schema_combo.get();
-    auto schema_label = std::make_unique<svision3::Label>("&Schema:");
+    auto schema_label = std::make_unique<svision3::Label>(_("&Schema:"));
     schema_label->set_buddy(vs.schema_combo);
     toolbar->add_widget(std::move(schema_label));
     toolbar->add_widget(std::move(schema_combo));
 
     auto table_combo = std::make_unique<svision3::Combobox>();
     vs.table_combo = table_combo.get();
-    auto table_label = std::make_unique<svision3::Label>("&Table:");
+    auto table_label = std::make_unique<svision3::Label>(_("&Table:"));
     table_label->set_buddy(vs.table_combo);
     toolbar->add_widget(std::move(table_label));
     toolbar->add_widget(std::move(table_combo), 1);
@@ -232,7 +243,7 @@ int main(int argc, char *argv[]) {
     vs.status = status.get();
     bottom->add_widget(std::move(status), 1);
 
-    auto quit_btn = std::make_unique<svision3::Button>("&Quit");
+    auto quit_btn = std::make_unique<svision3::Button>(_("&Quit"));
     quit_btn->on_click = [window] { window->close(); };
     bottom->add_widget(std::move(quit_btn));
 
@@ -245,8 +256,9 @@ int main(int argc, char *argv[]) {
             return;
         }
         run_query(sql, vs.table_model);
-        vs.status->set_text(std::to_string(vs.table_model->row_count()) + " row(s), " +
-                            std::to_string(vs.table_model->column_count()) + " column(s)");
+        vs.status->set_text(fmt::format(fmt::runtime(_("{} row(s), {} column(s)")),
+                                        vs.table_model->row_count(),
+                                        vs.table_model->column_count()));
     };
 
     vs.query_input->on_submit = [execute_query](std::string const &, auto &) { execute_query(); };

@@ -2,7 +2,10 @@
 // SPDX-&FileCopyrightText: l2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "declarative.hpp"
+#include "demo_translations.hpp"
 #include "github_markdown_css.hpp"
+#include "i18n/catalog.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/button.hpp"
 #include "svision3/checkbox.hpp"
@@ -41,6 +44,7 @@
 #include <chrono>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <regex>
 #include <set>
@@ -113,10 +117,15 @@ static constexpr auto LOREM_IPSUM_MD =
     "**Hello** _שלום_ [مرحبا](https://example.com) 世界 — `code` **你好** _नमस्ते_ "
     "☆ ✓ ∑ ∞ ★ français Русский 日本語";
 
+namespace demo_i18n {
+auto register_local_cataglog() -> void;
+};
+
 int main(int argc, char *argv[]) {
     spdlog::set_level(spdlog::level::debug);
 
     svision3::Application app;
+    demo_i18n::register_local_cataglog();
     app.set_icon_provider(std::make_unique<svision3::XdgImageLoader>("Faenza"));
 
     std::string screenshot_path;
@@ -134,7 +143,7 @@ int main(int argc, char *argv[]) {
     // `weak_window = std::weak_ptr(window)` instead: most of them end up on
     // something the window itself owns (a Command, a widget, a timer), where
     // capturing the shared_ptr would be a cycle that never frees.
-    auto window = app.create_window("Demo", {600, 400});
+    auto window = app.create_window(_("Demo"), {600, 400});
 
     auto root = std::make_unique<svision3::VBoxLayout>();
     root->set_margins({0, 0, 0, 0});
@@ -149,7 +158,7 @@ int main(int argc, char *argv[]) {
                      "    return 0;\n"
                      "}\n");
 
-    auto *use_native_cb = new svision3::Checkbox("Use native dialogs");
+    auto *use_native_cb = new svision3::Checkbox(_("Use native dialogs"));
     use_native_cb->set_checked(true);
 
     auto open_action = [editor, use_native_cb, weak_window = std::weak_ptr(window)] {
@@ -158,7 +167,7 @@ int main(int argc, char *argv[]) {
             return;
         }
         svision3::FileDialog(window.get())
-            .title("Open File")
+            .title(_("Open File"))
             .use_native(use_native_cb->checked())
             .open()
             .then([editor](auto path) {
@@ -177,12 +186,12 @@ int main(int argc, char *argv[]) {
     auto menubar = std::make_unique<svision3::MenuBar>();
     auto *menubar_ptr = menubar.get();
 
-    auto file_menu = menubar->add_menu("&File");
-    auto new_cmd = svision3::Command::create("New", [] { spdlog::info("Menu: New"); });
+    auto file_menu = menubar->add_menu(_("&File"));
+    auto new_cmd = svision3::Command::create(_("New"), [] { spdlog::info("Menu: New"); });
     new_cmd->set_shortcut("Std+N");
     file_menu->add_action(new_cmd);
 
-    auto open_menu_cmd = svision3::Command::create("Open...", open_action);
+    auto open_menu_cmd = svision3::Command::create(_("Open..."), open_action);
     open_menu_cmd->set_shortcut("F3");
     open_menu_cmd->set_icon(XDG::IconActions::documentOpen);
     file_menu->add_action(open_menu_cmd);
@@ -193,7 +202,7 @@ int main(int argc, char *argv[]) {
             return;
         }
         svision3::FileDialog(window.get())
-            .title("Save File")
+            .title(_("Save File"))
             .use_native(use_native_cb->checked())
             .save()
             .then([editor](auto path) {
@@ -205,7 +214,7 @@ int main(int argc, char *argv[]) {
                 }
             });
     };
-    auto save_cmd = svision3::Command::create("Save As...", save_action);
+    auto save_cmd = svision3::Command::create(_("Save As..."), save_action);
     save_cmd->set_shortcut("Std+S");
     save_cmd->set_icon(XDG::IconActions::documentSaveAs);
     file_menu->add_action(save_cmd);
@@ -213,13 +222,13 @@ int main(int argc, char *argv[]) {
     file_menu->add_separator();
 
     // Nested menu example
-    auto recent_files_menu = std::make_shared<svision3::Menu>("Recent &Files");
+    auto recent_files_menu = std::make_shared<svision3::Menu>(_("Recent &Files"));
     recent_files_menu->add_action("&File1.txt", [] { spdlog::info("Opening &File1.txt"); });
     recent_files_menu->add_action("&File2.txt", [] { spdlog::info("Opening &File2.txt"); });
-    file_menu->add_submenu("Recent &Files", recent_files_menu);
+    file_menu->add_submenu(_("Recent &Files"), recent_files_menu);
 
     file_menu->add_separator();
-    auto exit_cmd = svision3::Command::create("Exit", [weak_window = std::weak_ptr(window)] {
+    auto exit_cmd = svision3::Command::create(_("Exit"), [weak_window = std::weak_ptr(window)] {
         if (auto window = weak_window.lock()) {
             window->close();
         }
@@ -227,31 +236,31 @@ int main(int argc, char *argv[]) {
     exit_cmd->set_icon(XDG::IconActions::applicationExit);
     file_menu->add_action(exit_cmd);
 
-    auto edit_menu = menubar->add_menu("&Edit");
-    auto undo_cmd = svision3::Command::create("Undo", [] { spdlog::info("Menu: Undo"); });
+    auto edit_menu = menubar->add_menu(_("&Edit"));
+    auto undo_cmd = svision3::Command::create(_("Undo"), [] { spdlog::info("Menu: Undo"); });
     undo_cmd->set_shortcut("Std+Z");
     edit_menu->add_action(undo_cmd);
 
-    auto redo_cmd = svision3::Command::create("Redo", [] { spdlog::info("Menu: Redo"); });
+    auto redo_cmd = svision3::Command::create(_("Redo"), [] { spdlog::info("Menu: Redo"); });
     redo_cmd->set_shortcut("Std+Y");
     edit_menu->add_action(redo_cmd);
 
     edit_menu->add_separator();
-    edit_menu->add_action("Cut", [] { spdlog::info("Menu: Cut"); });
-    edit_menu->add_action("Copy", [] { spdlog::info("Menu: Copy"); });
-    edit_menu->add_action("Paste", [] { spdlog::info("Menu: Paste"); });
+    edit_menu->add_action(_("Cut"), [] { spdlog::info("Menu: Cut"); });
+    edit_menu->add_action(_("Copy"), [] { spdlog::info("Menu: Copy"); });
+    edit_menu->add_action(_("Paste"), [] { spdlog::info("Menu: Paste"); });
 
-    menubar->add_menu("&Help")->add_action("About", [weak_window = std::weak_ptr(window)] {
+    menubar->add_menu(_("&Help"))->add_action(_("About"), [weak_window = std::weak_ptr(window)] {
         auto window = weak_window.lock();
         if (!window) {
             return;
         }
         svision3::MessageBox(window.get())
-            .title("About Demo")
+            .title(_("About Demo"))
             .markdown()
-            .message("## SVision3\n\n"
-                     "Imperative API demo application.\n\n"
-                     "Demo of a C++ **cross-platform** UI toolkit.")
+            .message(_("## SVision3\n\n"
+                       "Imperative API demo application.\n\n"
+                       "Demo of a C++ **cross-platform** UI toolkit."))
             .icon(svision3::MessageBoxIcon::Information)
             .show();
     });
@@ -269,30 +278,30 @@ int main(int argc, char *argv[]) {
     auto toolbar = std::make_unique<svision3::Toolbar>();
 
     auto ok_action = [] { spdlog::info("Toolbar: OK triggered"); };
-    auto ok_cmd = svision3::Command::create("OK", ok_action);
-    ok_cmd->set_tooltip("Trigger the OK action");
+    auto ok_cmd = svision3::Command::create(_("OK"), ok_action);
+    ok_cmd->set_tooltip(_("Trigger the OK action"));
     ok_cmd->set_icon(XDG::IconActions::dialogApply);
     toolbar->add_command(ok_cmd);
 
-    exit_cmd->set_tooltip("Close the application");
+    exit_cmd->set_tooltip(_("Close the application"));
     toolbar->add_command(exit_cmd);
 
     toolbar->add_separator();
 
-    auto disabled_cmd = svision3::Command::create("Disabled", [] {});
+    auto disabled_cmd = svision3::Command::create(_("Disabled"), [] {});
     disabled_cmd->set_enabled(false);
-    disabled_cmd->set_tooltip("This command is disabled");
+    disabled_cmd->set_tooltip(_("This command is disabled"));
     toolbar->add_command(disabled_cmd);
 
-    auto autoclick_cmd = svision3::Command::create("Increase count", [] {});
-    autoclick_cmd->set_tooltip("Increase the counter");
+    auto autoclick_cmd = svision3::Command::create(_("Increase count"), [] {});
+    autoclick_cmd->set_tooltip(_("Increase the counter"));
     toolbar->add_command(autoclick_cmd);
 
     std::vector<std::string> style_names;
     for (int i = 0; i < svision3::theme_style_count; i++) {
         style_names.push_back(svision3::Theme::style_name(static_cast<svision3::ThemeStyle>(i)));
     }
-    style_names.push_back("Other");
+    style_names.push_back(_("Other"));
 
     auto theme_combo = std::make_shared<svision3::Combobox>(style_names);
     {
@@ -310,7 +319,7 @@ int main(int argc, char *argv[]) {
         theme_combo->set_selected(initial_selected);
     }
 
-    auto theme_toggle = std::make_shared<svision3::Checkbox>("Light Theme");
+    auto theme_toggle = std::make_shared<svision3::Checkbox>(_("Light Theme"));
     theme_toggle->set_checked(svision3::Theme::current().palette.window.luma() > 0.5f);
 
     // UI sync function
@@ -378,13 +387,13 @@ int main(int argc, char *argv[]) {
 
     auto debug_stats_widget = [weak_window = std::weak_ptr(window)]() {
         return ui::vbox()
-            .add(ui::checkbox("Show Debug Frames").on_toggle([weak_window](bool checked) {
+            .add(ui::checkbox(_("Show Debug Frames")).on_toggle([weak_window](bool checked) {
                 svision3::Widget::debug_show_frames = checked;
                 if (auto window = weak_window.lock()) {
                     window->request_redraw();
                 }
             }))
-            .add(ui::checkbox("Show Performance Stats").on_toggle([weak_window](bool checked) {
+            .add(ui::checkbox(_("Show Performance Stats")).on_toggle([weak_window](bool checked) {
                 auto window = weak_window.lock();
                 if (!window) {
                     return;
@@ -397,7 +406,7 @@ int main(int argc, char *argv[]) {
                 }
                 window->set_statistics_logging_enabled(checked);
             }))
-            .add(ui::checkbox("Show Widget Inspector").on_toggle([weak_window](bool checked) {
+            .add(ui::checkbox(_("Show Widget Inspector")).on_toggle([weak_window](bool checked) {
                 svision3::Widget::debug_show_inspector = checked;
                 if (auto window = weak_window.lock()) {
                     window->request_redraw();
@@ -427,15 +436,15 @@ int main(int argc, char *argv[]) {
     rich_label->set_markdown_tooltip(rich_label->text());
     tab_main->add_widget(std::move(rich_label));
 
-    auto cb1 = std::make_unique<svision3::Checkbox>("Enable &notifications");
+    auto cb1 = std::make_unique<svision3::Checkbox>(_("Enable &notifications"));
     cb1->set_checked(true);
-    cb1->set_tooltip("Toggle desktop notifications (Alt+N)");
+    cb1->set_tooltip(_("Toggle desktop notifications (Alt+N)"));
     tab_main->add_widget(std::move(cb1));
 
-    auto cb2 = std::make_unique<svision3::Checkbox>("Tri-&state option");
+    auto cb2 = std::make_unique<svision3::Checkbox>(_("Tri-&state option"));
     cb2->set_tri_state(true);
     cb2->set_check_state(svision3::CheckState::Partial);
-    cb2->set_tooltip("This checkbox cycles through three states (Alt+S)");
+    cb2->set_tooltip(_("This checkbox cycles through three states (Alt+S)"));
     tab_main->add_widget(std::move(cb2));
 
     std::vector<std::string> main_page_style_names;
@@ -446,7 +455,7 @@ int main(int argc, char *argv[]) {
 
     auto combo = std::make_shared<svision3::Combobox>(main_page_style_names);
     combo->set_selected(static_cast<int>(current_style));
-    combo->set_tooltip("Select a theme style");
+    combo->set_tooltip(_("Select a theme style"));
     combo->on_change = [&app, weak_window = std::weak_ptr(window)](int index) {
         current_style = static_cast<svision3::ThemeStyle>(index);
         if (auto window = weak_window.lock()) {
@@ -474,10 +483,10 @@ int main(int argc, char *argv[]) {
     });
     tab_main->add_widget(std::move(combo));
 
-    auto rb_light = std::make_unique<svision3::RadioButton>("&Light", scheme_group);
-    rb_light->set_tooltip("Light color scheme (Alt+L)");
-    auto rb_dark = std::make_unique<svision3::RadioButton>("&Dark", scheme_group);
-    rb_dark->set_tooltip("Dark color scheme (Alt+D)");
+    auto rb_light = std::make_unique<svision3::RadioButton>(_("&Light"), scheme_group);
+    rb_light->set_tooltip(_("Light color scheme (Alt+L)"));
+    auto rb_dark = std::make_unique<svision3::RadioButton>(_("&Dark"), scheme_group);
+    rb_dark->set_tooltip(_("Dark color scheme (Alt+D)"));
     scheme_group.select(rb_light.get());
     scheme_group.on_change = [&app, weak_window = std::weak_ptr(window)](int index) {
         constexpr svision3::ColorScheme schemes[] = {svision3::ColorScheme::Light,
@@ -498,47 +507,47 @@ int main(int argc, char *argv[]) {
 
     auto repeat_row = std::make_unique<svision3::HBoxLayout>();
     repeat_row->set_spacing(10);
-    auto repeat_btn = std::make_unique<svision3::Button>("Auto &repeat");
+    auto repeat_btn = std::make_unique<svision3::Button>(_("Auto &repeat"));
     repeat_btn->set_auto_repeat(true, 1.0f, 0.2f);
-    repeat_btn->set_markdown_tooltip("Auto repeat button, every _second_");
-    auto repeat_label = std::make_unique<svision3::Label>("Count: 0");
+    repeat_btn->set_markdown_tooltip(_("Auto repeat button, every _second_"));
+    auto repeat_label = std::make_unique<svision3::Label>(_("Count: 0"));
     auto *repeat_label_ptr = repeat_label.get();
     static int repeat_count = 0;
     auto repeat_action = [repeat_label_ptr] {
         repeat_count++;
-        repeat_label_ptr->set_text(fmt::format("Count: {}", repeat_count));
+        repeat_label_ptr->set_text(fmt::format(fmt::runtime(_("Count: {}")), repeat_count));
     };
     repeat_btn->set_command(autoclick_cmd);
 
-    auto open_icon_btn = std::make_unique<svision3::Button>("&Open");
+    auto open_icon_btn = std::make_unique<svision3::Button>(_("&Open"));
     auto icon = app.load_icon(XDG::IconActions::documentOpen, 16);
     auto directory_icon = app.load_icon(XDG::IconMimeTypes::inodeDirectory, 16);
     if (icon) {
         open_icon_btn->set_icon(icon);
     }
-    open_icon_btn->set_tooltip("Open file");
+    open_icon_btn->set_tooltip(_("Open file"));
 
     auto open_menu = std::make_shared<svision3::Menu>();
-    auto open_file_cmd = svision3::Command::create("Open File", open_action);
+    auto open_file_cmd = svision3::Command::create(_("Open File"), open_action);
     open_file_cmd->set_icon(XDG::IconActions::documentOpen);
     open_menu->add_action(open_file_cmd);
     auto open_document_cmd =
-        svision3::Command::create("Open Document", [] { spdlog::info("Menu: Open Document"); });
+        svision3::Command::create(_("Open Document"), [] { spdlog::info("Menu: Open Document"); });
     open_document_cmd->set_icon(XDG::IconActions::documentOpen);
     open_menu->add_action(open_document_cmd);
     auto open_image_cmd =
-        svision3::Command::create("Open Image", [] { spdlog::info("Menu: Open Image"); });
+        svision3::Command::create(_("Open Image"), [] { spdlog::info("Menu: Open Image"); });
     open_image_cmd->set_icon(XDG::IconMimeTypes::imageXGeneric);
     open_menu->add_action(open_image_cmd);
     open_icon_btn->set_menu(open_menu);
 
-    auto toggle_btn = std::make_unique<svision3::Button>("Toggle me");
+    auto toggle_btn = std::make_unique<svision3::Button>(_("Toggle me"));
     toggle_btn->set_checkable(true);
     toggle_btn->on_toggle = [](bool checked) { spdlog::info("Button toggled: {}", checked); };
 
     autoclick_cmd->set_execute_func(repeat_action);
     autoclick_cmd->set_shortcut("F4");
-    autoclick_cmd->set_tooltip("Press F4");
+    autoclick_cmd->set_tooltip(_("Press F4"));
     repeat_btn->add_command(autoclick_cmd);
 
     repeat_row->add_widget(std::move(repeat_btn));
@@ -553,16 +562,17 @@ int main(int argc, char *argv[]) {
     scrollbar->set_step_page(20);
     scrollbar->set_value(50);
     auto *scrollbar_ptr = scrollbar.get();
-    auto scrollbar_label = std::make_unique<svision3::Label>("Scroll: 50");
+    auto scrollbar_label = std::make_unique<svision3::Label>(_("Scroll: 50"));
     auto *scrollbar_label_ptr = scrollbar_label.get();
     scrollbar->on_change = [scrollbar_label_ptr](float v) {
-        scrollbar_label_ptr->set_text(fmt::format("Scroll: {:.0f}", v));
+        scrollbar_label_ptr->set_text(fmt::format(fmt::runtime(_("Scroll: {:.0f}")), v));
     };
     tab_main->add_widget(std::move(scrollbar));
     tab_main->add_widget(std::move(scrollbar_label));
 
-    auto platform_label = std::make_unique<svision3::Label>(
-        fmt::format("Platform: {} | Painter: {}", app.platform_name(), window->painter_name()));
+    auto platform_label =
+        std::make_unique<svision3::Label>(fmt::format(fmt::runtime(_("Platform: {} | Painter: {}")),
+                                                      app.platform_name(), window->painter_name()));
     // Capture the raw pointer while platform_label still owns the Label; the move
     // into the layout must come AFTER, or .get() would return a moved-from pointer.
     window->on_scale_changed = [&app, weak_window = std::weak_ptr(window),
@@ -571,7 +581,7 @@ int main(int argc, char *argv[]) {
         if (!window) {
             return;
         }
-        auto text = fmt::format("Platform: {} | Painter: {} | DPI scale: {:.3f}",
+        auto text = fmt::format(fmt::runtime(_("Platform: {} | Painter: {} | DPI scale: {:.3f}")),
                                 app.platform_name(), window->painter_name(), scale);
         platform_label->set_text(text);
     };
@@ -585,26 +595,26 @@ int main(int argc, char *argv[]) {
     // Label buddy: Alt+U focuses the username input
     auto username_row = std::make_unique<svision3::HBoxLayout>();
     username_row->set_spacing(8);
-    auto *username_input = new svision3::LineInput("Enter username");
-    auto username_label = std::make_unique<svision3::Label>("&Username:");
+    auto *username_input = new svision3::LineInput(_("Enter username"));
+    auto username_label = std::make_unique<svision3::Label>(_("&Username:"));
     username_label->set_buddy(username_input);
     username_row->add_widget(std::move(username_label));
     username_row->add_widget(std::unique_ptr<svision3::LineInput>(username_input), 1);
     tab_inputs->add_widget(std::move(username_row));
 
-    auto input1 = std::make_unique<svision3::LineInput>("Regular input");
+    auto input1 = std::make_unique<svision3::LineInput>(_("Regular input"));
     tab_inputs->add_widget(std::move(input1));
 
-    auto input2 = std::make_unique<svision3::LineInput>("Password input");
+    auto input2 = std::make_unique<svision3::LineInput>(_("Password input"));
     input2->set_password_mode(true);
     tab_inputs->add_widget(std::move(input2));
 
-    auto input3 = std::make_unique<svision3::LineInput>("Read-only input");
-    input3->set_text("This text cannot be edited");
+    auto input3 = std::make_unique<svision3::LineInput>(_("Read-only input"));
+    input3->set_text(_("This text cannot be edited"));
     input3->set_read_only(true);
     tab_inputs->add_widget(std::move(input3));
 
-    auto input4 = std::make_unique<svision3::LineInput>("Numbers only (Blocking)");
+    auto input4 = std::make_unique<svision3::LineInput>(_("Numbers only (Blocking)"));
     input4->set_validator([](std::string const &text, auto &) {
         return std::regex_match(text, std::regex("[0-9]*"));
     });
@@ -614,7 +624,7 @@ int main(int argc, char *argv[]) {
     auto email_row = std::make_unique<svision3::HBoxLayout>();
     email_row->set_spacing(10);
 
-    auto input5 = std::make_unique<svision3::LineInput>("Email address (Visual)");
+    auto input5 = std::make_unique<svision3::LineInput>(_("Email address (Visual)"));
     auto *input5_ptr = input5.get();
     input5->set_validator([](std::string const &text, auto &) {
         if (text.empty()) {
@@ -625,20 +635,20 @@ int main(int argc, char *argv[]) {
     });
     input5->set_validation_mode(svision3::LineInput::ValidationMode::Notify);
 
-    auto status_label = std::make_unique<svision3::Label>("Empty");
+    auto status_label = std::make_unique<svision3::Label>(_("Empty"));
     auto *status_ptr = status_label.get();
     status_ptr->set_background_color(svision3::Theme::current().palette.warning);
 
     input5->on_change = [input5_ptr, status_ptr](std::string const &s, auto &input) {
         auto const &palette = svision3::Theme::current().palette;
         if (s.empty()) {
-            status_ptr->set_text("Empty");
+            status_ptr->set_text(_("Empty"));
             status_ptr->set_background_color(palette.warning);
         } else if (input.is_valid()) {
-            status_ptr->set_text("Valid");
+            status_ptr->set_text(_("Valid"));
             status_ptr->set_background_color(palette.success);
         } else {
-            status_ptr->set_text("Invalid");
+            status_ptr->set_text(_("Invalid"));
             status_ptr->set_background_color(palette.error);
         }
     };
@@ -692,28 +702,28 @@ int main(int argc, char *argv[]) {
 
     auto grid_model =
         std::make_shared<svision3::StandardIconModel>(std::vector<svision3::StandardIconItem>{
-            {.text = "Folder", .icon_name = XDG::IconMimeTypes::inodeDirectory},
-            {.text = "Document", .icon_name = XDG::IconMimeTypes::textXGeneric},
-            {.text = "Image", .icon_name = XDG::IconMimeTypes::imageXGeneric},
-            {.text = "Audio", .icon_name = XDG::IconMimeTypes::audioXGeneric},
-            {.text = "Video", .icon_name = XDG::IconMimeTypes::videoXGeneric},
-            {.text = "Archive", .icon_name = XDG::IconMimeTypes::applicationXArchive},
-            {.text = "Executable", .icon_name = XDG::IconMimeTypes::applicationXExecutable},
-            {.text = "Computer", .icon_name = XDG::IconDevices::computer},
-            {.text = "Harddisk", .icon_name = XDG::IconDevices::driveHarddisk},
-            {.text = "Removable", .icon_name = XDG::IconDevices::driveRemovableMedia},
-            {.text = "Keyboard", .icon_name = XDG::IconDevices::inputKeyboard},
-            {.text = "Mouse", .icon_name = XDG::IconDevices::inputMouse},
-            {.text = "Game", .icon_name = XDG::IconDevices::inputGaming},
-            {.text = "Calculator", .icon_name = XDG::IconApplications::accessoriesCalculator},
-            {.text = "Editor", .icon_name = XDG::IconApplications::accessoriesTextEditor},
-            {.text = "Terminal", .icon_name = XDG::IconApplications::utilitiesTerminal},
-            {.text = "Browser", .icon_name = XDG::IconApplications::internetWebBrowser},
-            {.text = "System", .icon_name = XDG::IconApplications::preferencesSystem},
-            {.text = "Error", .icon_name = XDG::IconStatus::dialogError},
-            {.text = "Warning", .icon_name = XDG::IconStatus::dialogWarning},
-            {.text = "Info", .icon_name = XDG::IconStatus::dialogInformation},
-            {.text = "Question", .icon_name = XDG::IconStatus::dialogQuestion},
+            {.text = _("Folder"), .icon_name = XDG::IconMimeTypes::inodeDirectory},
+            {.text = _("Document"), .icon_name = XDG::IconMimeTypes::textXGeneric},
+            {.text = _("Image"), .icon_name = XDG::IconMimeTypes::imageXGeneric},
+            {.text = _("Audio"), .icon_name = XDG::IconMimeTypes::audioXGeneric},
+            {.text = _("Video"), .icon_name = XDG::IconMimeTypes::videoXGeneric},
+            {.text = _("Archive"), .icon_name = XDG::IconMimeTypes::applicationXArchive},
+            {.text = _("Executable"), .icon_name = XDG::IconMimeTypes::applicationXExecutable},
+            {.text = _("Computer"), .icon_name = XDG::IconDevices::computer},
+            {.text = _("Harddisk"), .icon_name = XDG::IconDevices::driveHarddisk},
+            {.text = _("Removable"), .icon_name = XDG::IconDevices::driveRemovableMedia},
+            {.text = _("Keyboard"), .icon_name = XDG::IconDevices::inputKeyboard},
+            {.text = _("Mouse"), .icon_name = XDG::IconDevices::inputMouse},
+            {.text = _("Game"), .icon_name = XDG::IconDevices::inputGaming},
+            {.text = _("Calculator"), .icon_name = XDG::IconApplications::accessoriesCalculator},
+            {.text = _("Editor"), .icon_name = XDG::IconApplications::accessoriesTextEditor},
+            {.text = _("Terminal"), .icon_name = XDG::IconApplications::utilitiesTerminal},
+            {.text = _("Browser"), .icon_name = XDG::IconApplications::internetWebBrowser},
+            {.text = _("System"), .icon_name = XDG::IconApplications::preferencesSystem},
+            {.text = _("Error"), .icon_name = XDG::IconStatus::dialogError},
+            {.text = _("Warning"), .icon_name = XDG::IconStatus::dialogWarning},
+            {.text = _("Info"), .icon_name = XDG::IconStatus::dialogInformation},
+            {.text = _("Question"), .icon_name = XDG::IconStatus::dialogQuestion},
         });
 
     auto grid = std::make_unique<svision3::IconGrid>(grid_model);
@@ -731,7 +741,7 @@ int main(int argc, char *argv[]) {
 
     auto grid_controls = std::make_unique<svision3::HBoxLayout>();
     grid_controls->set_spacing(10);
-    grid_controls->add<svision3::Label>().lock()->set_text("Icon Size:");
+    grid_controls->add<svision3::Label>().lock()->set_text(_("Icon Size:"));
 
     auto size_slider_ref = grid_controls->add<svision3::Slider>(1);
     auto size_label_ref = grid_controls->add<svision3::Label>();
@@ -743,11 +753,11 @@ int main(int argc, char *argv[]) {
         auto size = static_cast<int>(v);
         grid_ptr->set_icon_size(size);
         if (auto size_label = size_label_ref.lock()) {
-            size_label->set_text(fmt::format("{}px", size));
+            size_label->set_text(fmt::format(fmt::runtime(_("{}px")), size));
         }
     });
 
-    auto scaling_cb = std::make_unique<svision3::Checkbox>("Scale Icons");
+    auto scaling_cb = std::make_unique<svision3::Checkbox>(_("Scale Icons"));
     scaling_cb->on_toggle = [grid_ptr](bool checked) { grid_ptr->set_scale_icons(checked); };
     grid_controls->add_widget(std::move(scaling_cb));
 
@@ -767,8 +777,8 @@ int main(int argc, char *argv[]) {
     auto filter_row = std::make_unique<svision3::HBoxLayout>();
     filter_row->set_spacing(8);
 
-    auto filter_input = std::make_unique<svision3::LineInput>("Filter songs...");
-    filter_input->set_tooltip("Type to filter the song list");
+    auto filter_input = std::make_unique<svision3::LineInput>(_("Filter songs..."));
+    filter_input->set_tooltip(_("Type to filter the song list"));
     filter_input->on_change = [filter_adapter](std::string const &text, auto &) {
         filter_adapter->set_filter(text);
     };
@@ -778,8 +788,8 @@ int main(int argc, char *argv[]) {
     delay_spin->on_change = [filter_adapter](int val, svision3::SpinBox &) {
         filter_adapter->set_simulated_delay_ms(val);
     };
-    delay_spin->set_tooltip("Simulated delay per item (ms)");
-    auto delay_label = std::make_unique<svision3::Label>("Delay (ms):");
+    delay_spin->set_tooltip(_("Simulated delay per item (ms)"));
+    auto delay_label = std::make_unique<svision3::Label>(_("Delay (ms):"));
     delay_label->set_buddy(delay_spin.get());
     filter_row->add_widget(std::move(delay_label));
     filter_row->add_widget(std::move(delay_spin));
@@ -822,7 +832,8 @@ int main(int argc, char *argv[]) {
     tab4->set_spacing(12);
 
     auto table_model = std::make_shared<svision3::StringTableModel>(
-        std::vector<std::string>{"Song", "Album", "Year", "Duration"}, beatlesSongsLength);
+        std::vector<std::string>{_("Song"), _("Album"), _("Year"), _("Duration")},
+        beatlesSongsLength);
 
     auto table = std::make_unique<svision3::TableView>(table_model);
     auto *table_ptr = table.get();
@@ -840,7 +851,7 @@ int main(int argc, char *argv[]) {
     };
 
     auto table_toggle_row = std::make_unique<svision3::HBoxLayout>();
-    auto header_toggle = std::make_unique<svision3::Checkbox>("Show Header");
+    auto header_toggle = std::make_unique<svision3::Checkbox>(_("Show Header"));
     header_toggle->set_checked(true);
     header_toggle->on_toggle = [table_ptr](bool checked) { table_ptr->set_show_header(checked); };
     table_toggle_row->add_widget(std::move(header_toggle));
@@ -856,28 +867,28 @@ int main(int argc, char *argv[]) {
     auto editor_toolbar = std::make_unique<svision3::HBoxLayout>();
     editor_toolbar->set_spacing(8);
 
-    auto open_btn = std::make_unique<svision3::Button>("Open...");
-    open_btn->set_tooltip("Open a text file (F3)");
+    auto open_btn = std::make_unique<svision3::Button>(_("Open..."));
+    open_btn->set_tooltip(_("Open a text file (F3)"));
     open_btn->set_command(open_menu_cmd);
     editor_toolbar->add_widget(std::move(open_btn));
 
-    auto save_btn = std::make_unique<svision3::Button>("Save As...");
-    save_btn->set_tooltip("Save the file (Ctrl+S)");
+    auto save_btn = std::make_unique<svision3::Button>(_("Save As..."));
+    save_btn->set_tooltip(_("Save the file (Ctrl+S)"));
     save_btn->set_command(save_cmd);
     editor_toolbar->add_widget(std::move(save_btn));
 
-    auto choose_dir_btn = std::make_unique<svision3::Button>("Choose Directory...");
+    auto choose_dir_btn = std::make_unique<svision3::Button>(_("Choose Directory..."));
     if (directory_icon) {
         choose_dir_btn->set_icon(directory_icon);
     }
-    choose_dir_btn->set_tooltip("Choose a directory");
+    choose_dir_btn->set_tooltip(_("Choose a directory"));
     choose_dir_btn->on_click = [use_native_cb, weak_window = std::weak_ptr(window)] {
         auto window = weak_window.lock();
         if (!window) {
             return;
         }
         svision3::DirectoryDialog(window.get())
-            .title("Choose Directory")
+            .title(_("Choose Directory"))
             .use_native(use_native_cb->checked())
             .choose()
             .then([](auto path) {
@@ -1056,11 +1067,11 @@ int main(int argc, char *argv[]) {
         apply_preview();
     };
 
-    auto rb_md = std::make_unique<svision3::RadioButton>("Markdown", *preview_mode_group);
-    auto rb_html_mode = std::make_unique<svision3::RadioButton>("HTML", *preview_mode_group);
+    auto rb_md = std::make_unique<svision3::RadioButton>(_("Markdown"), *preview_mode_group);
+    auto rb_html_mode = std::make_unique<svision3::RadioButton>(_("HTML"), *preview_mode_group);
     preview_mode_group->select(rb_md.get());
 
-    auto github_css_cb = std::make_unique<svision3::Checkbox>("Use GitHub CSS");
+    auto github_css_cb = std::make_unique<svision3::Checkbox>(_("Use GitHub CSS"));
     github_css_cb->set_checked(true);
     github_css_cb->on_toggle = [preview_html, apply_preview](bool checked) {
         if (checked) {
@@ -1109,10 +1120,11 @@ int main(int argc, char *argv[]) {
     south_tabs->set_leading_widget(make_plus());
     south_tabs->set_trailing_widget(make_close());
     for (int i = 1; i <= 5; ++i) {
-        auto label = std::make_unique<svision3::Label>(fmt::format("South Tab {} Content", i));
+        auto label = std::make_unique<svision3::Label>(
+            fmt::format(fmt::runtime(_("South Tab {} Content")), i));
         label->set_alignment(svision3::Alignment::Center);
         label->set_background_color(svision3::Color::rgb(1.0f, 1.0f - i * 0.1f, 1.0f - i * 0.1f));
-        south_tabs->add_tab(fmt::format("South {}", i), std::move(label));
+        south_tabs->add_tab(fmt::format(fmt::runtime(_("South {}")), i), std::move(label));
     }
 
     auto side_row = std::make_unique<svision3::HBoxLayout>();
@@ -1124,10 +1136,11 @@ int main(int argc, char *argv[]) {
     west_tabs->set_leading_widget(make_plus());
     west_tabs->set_trailing_widget(make_close());
     for (int i = 1; i <= 5; ++i) {
-        auto label = std::make_unique<svision3::Label>(fmt::format("West Tab {} Content", i));
+        auto label = std::make_unique<svision3::Label>(
+            fmt::format(fmt::runtime(_("West Tab {} Content")), i));
         label->set_alignment(svision3::Alignment::Center);
         label->set_background_color(svision3::Color::rgb(1.0f - i * 0.1f, 1.0f, 1.0f - i * 0.1f));
-        west_tabs->add_tab(fmt::format("West {}", i), std::move(label));
+        west_tabs->add_tab(fmt::format(fmt::runtime(_("West {}")), i), std::move(label));
     }
 
     auto east_tabs = std::make_unique<svision3::TabWidget>();
@@ -1135,10 +1148,11 @@ int main(int argc, char *argv[]) {
     east_tabs->set_leading_widget(make_plus());
     east_tabs->set_trailing_widget(make_close());
     for (int i = 1; i <= 5; ++i) {
-        auto label = std::make_unique<svision3::Label>(fmt::format("East Tab {} Content", i));
+        auto label = std::make_unique<svision3::Label>(
+            fmt::format(fmt::runtime(_("East Tab {} Content")), i));
         label->set_alignment(svision3::Alignment::Center);
         label->set_background_color(svision3::Color::rgb(1.0f - i * 0.1f, 1.0f - i * 0.1f, 1.0f));
-        east_tabs->add_tab(fmt::format("East {}", i), std::move(label));
+        east_tabs->add_tab(fmt::format(fmt::runtime(_("East {}")), i), std::move(label));
     }
 
     side_row->add_widget(std::move(west_tabs), 1, svision3::Alignment::Fill);
@@ -1156,7 +1170,7 @@ int main(int argc, char *argv[]) {
     img_widget->load("vampire-riding-a-dinozaur.png");
     auto *img_widget_ptr = img_widget.get();
 
-    auto load_btn = std::make_unique<svision3::Button>("Load Image...");
+    auto load_btn = std::make_unique<svision3::Button>(_("Load Image..."));
     if (icon) {
         load_btn->set_icon(icon);
     }
@@ -1166,7 +1180,7 @@ int main(int argc, char *argv[]) {
             return;
         }
         svision3::FileDialog(window.get())
-            .title("Load Image")
+            .title(_("Load Image"))
             .use_native(use_native_cb->checked())
             .open()
             .then([img_widget_ptr](auto path) {
@@ -1182,16 +1196,16 @@ int main(int argc, char *argv[]) {
     tab_image->add_widget(std::move(scroll), 1); // Expand to fill tab*/
     tab_image->add_widget(std::move(img_widget), 1);
 
-    tabs->add_tab("Main", std::move(tab_main));
-    tabs->add_tab("Inputs", std::move(tab_inputs));
-    tabs->add_tab("Songs", std::move(tab3));
-    tabs->add_tab("Table", std::move(tab4));
-    tabs->add_tab("Image", std::move(tab_image));
-    tabs->add_tab("Grid", std::move(tab_grid));
-    tabs->add_tab("Editor", std::move(tab5));
-    tabs->add_tab("Tree", std::move(tab_tree));
-    tabs->add_tab("Preview", std::move(tab_preview));
-    tabs->add_tab("Tabs", std::move(tab6));
+    tabs->add_tab(_("Main"), std::move(tab_main));
+    tabs->add_tab(_("Inputs"), std::move(tab_inputs));
+    tabs->add_tab(_("Songs"), std::move(tab3));
+    tabs->add_tab(_("Table"), std::move(tab4));
+    tabs->add_tab(_("Image"), std::move(tab_image));
+    tabs->add_tab(_("Grid"), std::move(tab_grid));
+    tabs->add_tab(_("Editor"), std::move(tab5));
+    tabs->add_tab(_("Tree"), std::move(tab_tree));
+    tabs->add_tab(_("Preview"), std::move(tab_preview));
+    tabs->add_tab(_("Tabs"), std::move(tab6));
 
     root->add_widget(std::move(tabs), 1);
 
@@ -1200,14 +1214,14 @@ int main(int argc, char *argv[]) {
     button_bar->set_margins({20, 10, 20, 10});
     button_bar->set_spacing(10);
 
-    auto about_btn = std::make_unique<svision3::Button>("About");
+    auto about_btn = std::make_unique<svision3::Button>(_("About"));
     about_btn->set_enabled(false);
     button_bar->add_widget(std::move(about_btn));
 
     auto btn_spacer = std::make_unique<svision3::Label>("");
     button_bar->add_widget(std::move(btn_spacer), 1);
 
-    auto toast_btn = std::make_unique<svision3::Button>("Toast");
+    auto toast_btn = std::make_unique<svision3::Button>(_("Toast"));
     toast_btn->on_click = [weak_window = std::weak_ptr(window)] {
         auto window = weak_window.lock();
         if (!window) {
@@ -1219,7 +1233,7 @@ int main(int argc, char *argv[]) {
             svision3::Color::rgb(1.0f, 0.85f, 1.0f),  std::nullopt,
         };
         static int count = 0;
-        auto title = fmt::format("Toast #{}", count++);
+        auto title = fmt::format(fmt::runtime(_("Toast #{}")), count++);
         auto builder = svision3::ToastBuilder().title(title).timeout(7);
         auto bg = colors[count % 6];
         if (count % 2 == 0) {
@@ -1234,14 +1248,14 @@ int main(int argc, char *argv[]) {
     };
     button_bar->add_widget(std::move(toast_btn));
 
-    auto export_btn = std::make_unique<svision3::Button>("Export to JSON");
+    auto export_btn = std::make_unique<svision3::Button>(_("Export to JSON"));
     export_btn->on_click = [use_native_cb, weak_window = std::weak_ptr(window)] {
         auto window = weak_window.lock();
         if (!window) {
             return;
         }
         svision3::FileDialog(window.get())
-            .title("Export Window to JSON")
+            .title(_("Export Window to JSON"))
             .use_native(use_native_cb->checked())
             .save()
             .then([weak_window](auto path) {
@@ -1259,22 +1273,22 @@ int main(int argc, char *argv[]) {
     };
     button_bar->add_widget(std::move(export_btn));
 
-    auto quit_btn = std::make_unique<svision3::Button>("&Quit");
+    auto quit_btn = std::make_unique<svision3::Button>(_("&Quit"));
     quit_btn->on_click = [weak_window = std::weak_ptr(window)] {
         if (auto window = weak_window.lock()) {
             window->close();
         }
     };
-    quit_btn->set_tooltip("Close the application (Cmd+Q)");
+    quit_btn->set_tooltip(_("Close the application (Cmd+Q)"));
     button_bar->add_widget(std::move(quit_btn));
 
     root->add_widget(std::move(button_bar));
 
     auto status_bar = std::make_unique<svision3::StatusBar>();
-    status_bar->add_section("status", "Ready");
-    status_bar->add_section("progress", "Connecting...").appear(250);
-    status_bar->add_section("work", "Processing").spinner(100);
-    status_bar->add_section("pulse", "Scanning").pulse(100);
+    status_bar->add_section("status", _("Ready"));
+    status_bar->add_section("progress", _("Connecting...")).appear(250);
+    status_bar->add_section("work", _("Processing")).spinner(100);
+    status_bar->add_section("pulse", _("Scanning")).pulse(100);
     root->add_widget(std::move(status_bar));
 
     window->set_root(std::move(root));

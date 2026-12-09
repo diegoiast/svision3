@@ -1,0 +1,182 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "## Dock Demo\n\n"
+msgstr "## Demostración de acoplamiento\n\n"
+
+msgid "## {}"
+msgstr "## {}"
+
+msgid "&About"
+msgstr "&Acerca de"
+
+msgid "&Build"
+msgstr "&Compilar"
+
+msgid "&Clean"
+msgstr "&Limpiar"
+
+msgid "&Edit"
+msgstr "&Edición"
+
+msgid "&File"
+msgstr "&Archivo"
+
+msgid "&Help"
+msgstr "&Ayuda"
+
+msgid "&Menu"
+msgstr "&Menú"
+
+msgid "&New"
+msgstr "&Nuevo"
+
+msgid "&Project"
+msgstr "&Proyecto"
+
+msgid "&Quit"
+msgstr "&Salir"
+
+msgid "&Run"
+msgstr "&Ejecutar"
+
+msgid "&Settings"
+msgstr "&Configuración"
+
+msgid "&View"
+msgstr "&Ver"
+
+msgid "- **Dimensions:** {} x {} pixels"
+msgstr "- **Dimensiones:** {} x {} píxeles"
+
+msgid "- **In memory:** {:.1f} {}"
+msgstr "- **En memoria:** {:.1f} {}"
+
+msgid "- **Location:** {}"
+msgstr "- **Ubicación:** {}"
+
+msgid "- **Pixel format:** {}, {} channels"
+msgstr "- **Formato de píxeles:** {}, {} canales"
+
+msgid "- **Zoom:** {}%"
+msgstr "- **Zoom:** {} %"
+
+msgid "About Dock Demo"
+msgstr "Acerca de la demostración de acoplamiento"
+
+msgid "Close Others"
+msgstr "Cerrar los demás"
+
+msgid "Console"
+msgstr "Consola"
+
+msgid "Dock Demo"
+msgstr "Demostración de acoplamiento"
+
+msgid "Enabled:"
+msgstr "Activado:"
+
+msgid "Files"
+msgstr "Archivos"
+
+msgid "GNOME Dark"
+msgstr "GNOME oscuro"
+
+msgid "GNOME Light"
+msgstr "GNOME claro"
+
+msgid "Height:"
+msgstr "Altura:"
+
+msgid "Image Information"
+msgstr "Información de la imagen"
+
+msgid "Inspector"
+msgstr "Inspector"
+
+msgid "Material Dark"
+msgstr "Material oscuro"
+
+msgid "Material Light"
+msgstr "Material claro"
+
+msgid "No image is loaded."
+msgstr "No hay ninguna imagen cargada."
+
+msgid "No problems found."
+msgstr "No se encontraron problemas."
+
+msgid "Outline"
+msgstr "Esquema"
+
+msgid "Plasma Dark"
+msgstr "Plasma oscuro"
+
+msgid "Plasma Light"
+msgstr "Plasma claro"
+
+msgid "Plugins"
+msgstr "Complementos"
+
+msgid "Problems"
+msgstr "Problemas"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Show Menu and &Toolbar"
+msgstr "Mostrar menú y &barra de herramientas"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Toggle Docks"
+msgstr "Mostrar/ocultar paneles"
+
+msgid "Type:"
+msgstr "Tipo:"
+
+msgid "Untitled image"
+msgstr "Imagen sin título"
+
+msgid "Vertical Tabs"
+msgstr "Pestañas verticales"
+
+msgid "Visible:"
+msgstr "Visible:"
+
+msgid "Welcome"
+msgstr "Bienvenido"
+
+msgid "Width:"
+msgstr "Anchura:"
+
+msgid "Windows 11 Dark"
+msgstr "Windows 11 oscuro"
+
+msgid "Windows 11 Light"
+msgstr "Windows 11 claro"
+
+msgid "Windows 95"
+msgstr "Windows 95"
+
+msgid "X:"
+msgstr "X:"
+
+msgid "Y:"
+msgstr "Y:"
+
+msgid "macOS Dark"
+msgstr "macOS oscuro"
+
+msgid "macOS Light"
+msgstr "macOS claro"
+
+msgid "untitled"
+msgstr "sin título"

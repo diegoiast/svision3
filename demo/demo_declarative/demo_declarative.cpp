@@ -4,12 +4,14 @@
 #include <chrono>
 #include <fmt/format.h>
 #include <fstream>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <regex>
 #include <spdlog/spdlog.h>
 
 #include "declarative.hpp"
 #include "github_markdown_css.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/directory_dialog.hpp"
 #include "svision3/file_dialog.hpp"
@@ -19,6 +21,10 @@
 #include "svision3/theme_factory.hpp"
 #include "svision3/xdg_icons.hpp"
 #include "svision3/xdg_image_loader.hpp"
+
+namespace demo_i18n {
+auto register_local_cataglog() -> void;
+};
 
 auto LOREM_IPSUM = "Hello שלום مرحبا  世界 — code 你好 नमस्ते "
                    "☆ ✓ ∑ ∞ ★ français Русский 日本語";
@@ -93,6 +99,8 @@ static void apply_theme(svision3::Application &app, svision3::Window *window) {
 
 int main(int argc, char *argv[]) {
     svision3::Application app;
+
+    demo_i18n::register_local_cataglog();
     app.set_decoration_mode(svision3::DecorationMode::ThemeCsd);
 
     std::string screenshot_path;
@@ -120,19 +128,19 @@ int main(int argc, char *argv[]) {
     for (int i = 0; i < svision3::theme_style_count; i++) {
         style_names.push_back(svision3::Theme::style_name(static_cast<svision3::ThemeStyle>(i)));
     }
-    style_names.push_back("Other");
+    style_names.push_back(_("Other"));
     // Raw pointer for the callbacks below -- see demo1.cpp: several land on
     // Commands the window owns, where a shared capture would be a cycle.
-    auto window_owner = app.create_window("Declarative Kitchen sink", {600, 400});
+    auto window_owner = app.create_window(_("Declarative Kitchen sink"), {600, 400});
     auto *window = window_owner.get();
-    auto platformText =
-        fmt::format("Platform: {} | Painter: {}", app.platform_name(), window->painter_name());
+    auto platformText = fmt::format(fmt::runtime(_("Platform: {} | Painter: {}")),
+                                    app.platform_name(), window->painter_name());
     auto group = ui::radio_group().on_change([&app, window](int index) {
         current_scheme = (index == 0) ? svision3::ColorScheme::Light : svision3::ColorScheme::Dark;
         apply_theme(app, window);
     });
-    auto rb_light = ui::radio_button("&Light", group).selected(true);
-    auto rb_dark = ui::radio_button("&Dark", group);
+    auto rb_light = ui::radio_button(_("&Light"), group).selected(true);
+    auto rb_dark = ui::radio_button(_("&Dark"), group);
 
     auto toolbar_theme_combo = ui::combobox(style_names).on_change([&app, window](int index) {
         if (index < svision3::theme_style_count) {
@@ -140,10 +148,11 @@ int main(int argc, char *argv[]) {
             apply_theme(app, window);
         }
     });
-    auto toolbar_theme_toggle = ui::checkbox("Light Theme").on_toggle([&app, window](bool checked) {
-        current_scheme = checked ? svision3::ColorScheme::Light : svision3::ColorScheme::Dark;
-        apply_theme(app, window);
-    });
+    auto toolbar_theme_toggle =
+        ui::checkbox(_("Light Theme")).on_toggle([&app, window](bool checked) {
+            current_scheme = checked ? svision3::ColorScheme::Light : svision3::ColorScheme::Dark;
+            apply_theme(app, window);
+        });
 
     auto main_theme_combo = ui::combobox(style_names).on_change([&app, window](int index) {
         if (index < svision3::theme_style_count) {
@@ -155,10 +164,10 @@ int main(int argc, char *argv[]) {
     auto status_bar_elem = ui::status_bar();
     // fixme: naked pointer
     auto status_bar_ptr = status_bar_elem.get();
-    status_bar_ptr->add_section("status", "Ready");
-    status_bar_ptr->add_section("progress", "Connecting...").appear(350);
-    status_bar_ptr->add_section("work", "Processing").spinner(350);
-    status_bar_ptr->add_section("pulse", "Scanning").pulse(350);
+    status_bar_ptr->add_section("status", _("Ready"));
+    status_bar_ptr->add_section("progress", _("Connecting...")).appear(350);
+    status_bar_ptr->add_section("work", _("Processing")).spinner(350);
+    status_bar_ptr->add_section("pulse", _("Scanning")).pulse(350);
 
     // Initial state and observer. Element::ref() outlives the .add() that moves
     // each Element into its container -- the container takes over the shared
@@ -211,17 +220,18 @@ int main(int argc, char *argv[]) {
     });
 
     auto editor = ui::text_edit(EDITOR_DEFAULT_TEXT);
-    auto use_native_cb = ui::checkbox("Use native dialogs").checked(true);
+    auto use_native_cb = ui::checkbox(_("Use native dialogs")).checked(true);
 
     // FIXME: remove this weak reference
     auto use_native_cb_ptr = use_native_cb.get();
 
     auto table_model = std::make_shared<svision3::StringTableModel>(
-        std::vector<std::string>{"Song", "Album", "Year", "Duration"}, beatlesSongsLength);
+        std::vector<std::string>{_("Song"), _("Album"), _("Year"), _("Duration")},
+        beatlesSongsLength);
 
     auto songs_adapter = std::make_shared<svision3::StringListModel>(beatlesSongs);
     auto filter_adapter = std::make_shared<svision3::FilterAdapter>(songs_adapter);
-    auto email_stats_label = ui::label("Empty");
+    auto email_stats_label = ui::label(_("Empty"));
     auto filter_progress = ui::progress_bar();
     filter_adapter->set_simulated_delay_ms(10);
     filter_adapter->on_progress = [filter_progress_ptr = filter_progress.get(),
@@ -296,35 +306,35 @@ int main(int argc, char *argv[]) {
 
     auto grid_model =
         std::make_shared<svision3::StandardIconModel>(std::vector<svision3::StandardIconItem>{
-            {.text = "Folder", .icon_name = XDG::IconMimeTypes::inodeDirectory},
-            {.text = "Document", .icon_name = XDG::IconMimeTypes::textXGeneric},
-            {.text = "Image", .icon_name = XDG::IconMimeTypes::imageXGeneric},
-            {.text = "Audio", .icon_name = XDG::IconMimeTypes::audioXGeneric},
-            {.text = "Video", .icon_name = XDG::IconMimeTypes::videoXGeneric},
-            {.text = "Archive", .icon_name = XDG::IconMimeTypes::applicationXArchive},
-            {.text = "Executable", .icon_name = XDG::IconMimeTypes::applicationXExecutable},
-            {.text = "Computer", .icon_name = XDG::IconDevices::computer},
-            {.text = "Harddisk", .icon_name = XDG::IconDevices::driveHarddisk},
-            {.text = "Removable", .icon_name = XDG::IconDevices::driveRemovableMedia},
-            {.text = "Keyboard", .icon_name = XDG::IconDevices::inputKeyboard},
-            {.text = "Mouse", .icon_name = XDG::IconDevices::inputMouse},
-            {.text = "Game", .icon_name = XDG::IconDevices::inputGaming},
-            {.text = "Calculator", .icon_name = XDG::IconApplications::accessoriesCalculator},
-            {.text = "Editor", .icon_name = XDG::IconApplications::accessoriesTextEditor},
-            {.text = "Terminal", .icon_name = XDG::IconApplications::utilitiesTerminal},
-            {.text = "Browser", .icon_name = XDG::IconApplications::internetWebBrowser},
-            {.text = "System", .icon_name = XDG::IconApplications::preferencesSystem},
-            {.text = "Error", .icon_name = XDG::IconStatus::dialogError},
-            {.text = "Warning", .icon_name = XDG::IconStatus::dialogWarning},
-            {.text = "Info", .icon_name = XDG::IconStatus::dialogInformation},
-            {.text = "Question", .icon_name = XDG::IconStatus::dialogQuestion},
+            {.text = _("Folder"), .icon_name = XDG::IconMimeTypes::inodeDirectory},
+            {.text = _("Document"), .icon_name = XDG::IconMimeTypes::textXGeneric},
+            {.text = _("Image"), .icon_name = XDG::IconMimeTypes::imageXGeneric},
+            {.text = _("Audio"), .icon_name = XDG::IconMimeTypes::audioXGeneric},
+            {.text = _("Video"), .icon_name = XDG::IconMimeTypes::videoXGeneric},
+            {.text = _("Archive"), .icon_name = XDG::IconMimeTypes::applicationXArchive},
+            {.text = _("Executable"), .icon_name = XDG::IconMimeTypes::applicationXExecutable},
+            {.text = _("Computer"), .icon_name = XDG::IconDevices::computer},
+            {.text = _("Harddisk"), .icon_name = XDG::IconDevices::driveHarddisk},
+            {.text = _("Removable"), .icon_name = XDG::IconDevices::driveRemovableMedia},
+            {.text = _("Keyboard"), .icon_name = XDG::IconDevices::inputKeyboard},
+            {.text = _("Mouse"), .icon_name = XDG::IconDevices::inputMouse},
+            {.text = _("Game"), .icon_name = XDG::IconDevices::inputGaming},
+            {.text = _("Calculator"), .icon_name = XDG::IconApplications::accessoriesCalculator},
+            {.text = _("Editor"), .icon_name = XDG::IconApplications::accessoriesTextEditor},
+            {.text = _("Terminal"), .icon_name = XDG::IconApplications::utilitiesTerminal},
+            {.text = _("Browser"), .icon_name = XDG::IconApplications::internetWebBrowser},
+            {.text = _("System"), .icon_name = XDG::IconApplications::preferencesSystem},
+            {.text = _("Error"), .icon_name = XDG::IconStatus::dialogError},
+            {.text = _("Warning"), .icon_name = XDG::IconStatus::dialogWarning},
+            {.text = _("Info"), .icon_name = XDG::IconStatus::dialogInformation},
+            {.text = _("Question"), .icon_name = XDG::IconStatus::dialogQuestion},
         });
 
-    auto repeat_label = ui::label("Count: 0");
+    auto repeat_label = ui::label(_("Count: 0"));
     auto repeat_action = [l = repeat_label.get()]() {
         static int count = 0;
         count++;
-        l->set_text(fmt::format("Count: {}", count));
+        l->set_text(fmt::format(fmt::runtime(_("Count: {}")), count));
     };
 
     auto open_icon = app.load_icon(XDG::IconActions::documentOpen, 16);
@@ -337,7 +347,7 @@ int main(int argc, char *argv[]) {
 
     auto open_action = [editor = editor.get(), window, &root_tab_ptr]() {
         svision3::FileDialog(window)
-            .title("Open File")
+            .title(_("Open File"))
             .open()
             .then([editor, &root_tab_ptr](auto path) {
                 if (path) {
@@ -354,15 +364,16 @@ int main(int argc, char *argv[]) {
             });
     };
 
-    auto new_cmd = ui::command("New", [] { spdlog::info("Menu: New"); }).shortcut("Std+N");
+    auto new_cmd = ui::command(_("New"), [] { spdlog::info("Menu: New"); }).shortcut("Std+N");
     auto open_cmd =
-        ui::command("Open...", open_action).shortcut("F3").icon(XDG::IconActions::documentOpen);
-    auto save_cmd = ui::command("Save", [] { spdlog::info("Menu: Save"); }).shortcut("Std+S");
-    auto exit_cmd =
-        ui::command("Exit", [&window] { window->close(); }).icon(XDG::IconActions::applicationExit);
-    auto export_cmd = ui::command("Export JSON", [window, use_native_cb_ptr] {
+        ui::command(_("Open..."), open_action).shortcut("F3").icon(XDG::IconActions::documentOpen);
+    auto save_cmd = ui::command(_("Save"), [] { spdlog::info("Menu: Save"); }).shortcut("Std+S");
+    auto exit_cmd = ui::command(_("Exit"), [&window] {
+                        window->close();
+                    }).icon(XDG::IconActions::applicationExit);
+    auto export_cmd = ui::command(_("Export JSON"), [window, use_native_cb_ptr] {
         svision3::FileDialog(window)
-            .title("Export Window to JSON")
+            .title(_("Export Window to JSON"))
             .use_native(use_native_cb_ptr->checked())
             .save()
             .then([window](auto path) {
@@ -374,8 +385,8 @@ int main(int argc, char *argv[]) {
                 }
             });
     });
-    auto undo_cmd = ui::command("Undo", [] { spdlog::info("Menu: Undo"); }).shortcut("Std+Z");
-    auto redo_cmd = ui::command("Redo", [] { spdlog::info("Menu: Redo"); }).shortcut("Std+Y");
+    auto undo_cmd = ui::command(_("Undo"), [] { spdlog::info("Menu: Undo"); }).shortcut("Std+Z");
+    auto redo_cmd = ui::command(_("Redo"), [] { spdlog::info("Menu: Redo"); }).shortcut("Std+Y");
 
     window->add_command(new_cmd);
     window->add_command(open_cmd);
@@ -466,13 +477,13 @@ int main(int argc, char *argv[]) {
             apply_preview();
         });
 
-    auto preview_md_btn = ui::radio_button("Markdown", preview_mode_group);
+    auto preview_md_btn = ui::radio_button(_("Markdown"), preview_mode_group);
     auto *preview_md_btn_ptr = preview_md_btn.get();
-    auto preview_html_mode_btn = ui::radio_button("HTML", preview_mode_group);
+    auto preview_html_mode_btn = ui::radio_button(_("HTML"), preview_mode_group);
     preview_mode_group.group->select(preview_md_btn_ptr);
 
     auto github_css_cb =
-        ui::checkbox("Use GitHub CSS")
+        ui::checkbox(_("Use GitHub CSS"))
             .checked(true)
             .on_toggle([preview_html_ptr, apply_preview](bool checked) {
                 if (checked) {
@@ -499,11 +510,11 @@ int main(int argc, char *argv[]) {
 
     auto debug_stats_widget = [&window]() {
         return ui::vbox()
-            .add(ui::checkbox("Show debug frames").on_toggle([&window](auto checked) {
+            .add(ui::checkbox(_("Show debug frames")).on_toggle([&window](auto checked) {
                 svision3::Widget::debug_show_frames = checked;
                 window->request_redraw();
             }))
-            .add(ui::checkbox("Show performance stats").on_toggle([&window](auto checked) {
+            .add(ui::checkbox(_("Show performance stats")).on_toggle([&window](auto checked) {
                 if (checked) {
                     window->reset_statistics();
                     spdlog::set_level(spdlog::level::trace);
@@ -512,7 +523,7 @@ int main(int argc, char *argv[]) {
                 }
                 window->set_statistics_logging_enabled(checked);
             }))
-            .add(ui::checkbox("Show widget inspector").on_toggle([&window](auto checked) {
+            .add(ui::checkbox(_("Show widget inspector")).on_toggle([&window](auto checked) {
                 svision3::Widget::debug_show_inspector = checked;
                 window->request_redraw();
             }));
@@ -526,16 +537,16 @@ int main(int argc, char *argv[]) {
             .tabs_closable(false)
             .tabs_movable(false)
             .add_tab(
-                "Main",
+                _("Main"),
                 ui::vbox()
                     .add(ui::label(LOREM_IPSUM).tooltip(LOREM_IPSUM).shrinkable(true))
                     .add(ui::rich_label_md(LOREM_IPSUM_MD).markdownToolTip(LOREM_IPSUM_MD))
-                    .add(ui::checkbox("Enable &notifications")
-                             .tooltip("Toggle desktop notifications (Alt+N)")
+                    .add(ui::checkbox(_("Enable &notifications"))
+                             .tooltip(_("Toggle desktop notifications (Alt+N)"))
                              .checked(true))
-                    .add(ui::checkbox("Tri-&state option")
+                    .add(ui::checkbox(_("Tri-&state option"))
                              .tri_state(true)
-                             .tooltip("This checkbox cycles through 3 states (Alt+S)")
+                             .tooltip(_("This checkbox cycles through 3 states (Alt+S)"))
                              .checked(true))
                     .add(main_theme_combo)
                     .add(rb_light)
@@ -544,63 +555,64 @@ int main(int argc, char *argv[]) {
                     .add([&]() {
                         return ui::hbox()
                             .margins(ui::no_margins())
-                            .add(ui::button("Auto &repeat")
+                            .add(ui::button(_("Auto &repeat"))
                                      .auto_repeat(true)
                                      .on_click(repeat_action))
-                            .add(ui::button("Open")
+                            .add(ui::button(_("Open"))
                                      .icon(open_icon)
                                      .on_click(open_action)
                                      .menu(
                                          ui::menu()
-                                             .action(ui::command("Open File", open_action)
+                                             .action(ui::command(_("Open File"), open_action)
                                                          .icon(XDG::IconActions::documentOpen))
                                              .action(
-                                                 ui::command("Open Document",
+                                                 ui::command(_("Open Document"),
                                                              [] { spdlog::info("Open Document"); })
                                                      .icon(XDG::IconActions::documentOpen))
-                                             .action(ui::command("Open Image",
+                                             .action(ui::command(_("Open Image"),
                                                                  [] { spdlog::info("Open Image"); })
                                                          .icon(XDG::IconMimeTypes::imageXGeneric))))
-                            .add(
-                                ui::button("Toggle me").checkable(true).on_toggle([](bool checked) {
-                                    spdlog::info("Button toggled (declarative): {}", checked);
-                                }))
+                            .add(ui::button(_("Toggle me"))
+                                     .checkable(true)
+                                     .on_toggle([](bool checked) {
+                                         spdlog::info("Button toggled (declarative): {}", checked);
+                                     }))
                             .add(repeat_label);
                     }())
                     .add([&]() {
                         auto l =
-                            ui::label(fmt::format("Platform: {} | Painter: {}", app.platform_name(),
-                                                  window->painter_name()));
+                            ui::label(fmt::format(fmt::runtime(_("Platform: {} | Painter: {}")),
+                                                  app.platform_name(), window->painter_name()));
                         window->on_scale_changed = [&app, window, lp = l.get()](float scale) {
-                            lp->set_text(
-                                fmt::format("Platform: {} | Painter: {} | DPI scale: {:.3f}",
-                                            app.platform_name(), window->painter_name(), scale));
+                            lp->set_text(fmt::format(
+                                fmt::runtime(_("Platform: {} | Painter: {} | DPI scale: {:.3f}")),
+                                app.platform_name(), window->painter_name(), scale));
                         };
                         return l;
                     }()))
             .add_tab(
-                "Inputs",
+                _("Inputs"),
                 ui::vbox()
                     .add([&]() {
                         // Label buddy: Alt+U focuses the username input
-                        auto username_input = ui::line_input("Enter username");
+                        auto username_input = ui::line_input(_("Enter username"));
                         auto *input_ptr = username_input.get();
                         return ui::hbox()
                             .margins(ui::no_margins())
-                            .add(ui::label("&Username:").buddy(input_ptr))
+                            .add(ui::label(_("&Username:")).buddy(input_ptr))
                             .add(std::move(username_input), ui::expand);
                     }())
-                    .add(ui::line_input("Regular input").show_caps_lock(false))
-                    .add(ui::line_input("Password").password_mode(true))
-                    .add(ui::line_input().text("This text cannot be edited").read_only(true))
-                    .add(ui::line_input("Numbers only (blocking)")
+                    .add(ui::line_input(_("Regular input")).show_caps_lock(false))
+                    .add(ui::line_input(_("Password")).password_mode(true))
+                    .add(ui::line_input().text(_("This text cannot be edited")).read_only(true))
+                    .add(ui::line_input(_("Numbers only (blocking)"))
                              .validation_mode(svision3::LineInput::ValidationMode::Block)
                              .validator([](auto &text, auto &) {
                                  return std::regex_match(text, std::regex("[0-9]*"));
                              }))
                     .add(ui::hbox()
                              .margins(ui::no_margins())
-                             .add(ui::line_input("Email address (visual)")
+                             .add(ui::line_input(_("Email address (visual)"))
                                       .validation_mode(svision3::LineInput::ValidationMode::Notify)
                                       .validator([](auto &text, auto &) {
                                           auto static email_regex = std::regex(
@@ -613,13 +625,13 @@ int main(int argc, char *argv[]) {
                                       .on_change([l = email_stats_label.get()](auto &s, auto &w) {
                                           auto const &palette = svision3::Theme::current().palette;
                                           if (s.empty()) {
-                                              l->set_text("Empty");
+                                              l->set_text(_("Empty"));
                                               l->set_background_color(palette.warning);
                                           } else if (w.is_valid()) {
-                                              l->set_text("Valid");
+                                              l->set_text(_("Valid"));
                                               l->set_background_color(palette.success);
                                           } else {
-                                              l->set_text("Invalid");
+                                              l->set_text(_("Invalid"));
                                               l->set_background_color(palette.error);
                                           }
                                       }),
@@ -634,7 +646,7 @@ int main(int argc, char *argv[]) {
                                  ui::expand)
                             .add(val);
                     }()))
-            .add_tab("Songs",
+            .add_tab(_("Songs"),
                      ui::vbox()
                          .margins(ui::default_margins_no_bottom())
                          .add([filter_adapter]() {
@@ -645,33 +657,33 @@ int main(int argc, char *argv[]) {
                              auto *spin_ptr = spin.get();
                              return ui::hbox()
                                  .margins(ui::no_margins())
-                                 .add(ui::line_input("Filter songs...")
+                                 .add(ui::line_input(_("Filter songs..."))
                                           .on_change([filter_adapter](auto &text, auto &) {
                                               filter_adapter->set_filter(text);
                                           }),
                                       ui::expand)
-                                 .add(ui::label("Delay (ms):")
-                                          .tooltip("Simulated delay per item (ms)")
+                                 .add(ui::label(_("Delay (ms):"))
+                                          .tooltip(_("Simulated delay per item (ms)"))
                                           .buddy(spin_ptr))
                                  .add(std::move(spin));
                          }())
                          .add(filter_progress)
                          .add(ui::list_view(filter_adapter).alternate_row_colors(true), ui::expand))
-            .add_tab("Table",
+            .add_tab(_("Table"),
                      ui::vbox()
                          .margins(ui::default_margins_no_bottom())
                          .add(ui::table_view(table_model).alternate_row_colors(true), ui::expand))
-            .add_tab("Image",
+            .add_tab(_("Image"),
                      [&]() {
                          auto iw = ui::image_widget();
                          auto *iw_ptr = iw.get();
                          return ui::vbox()
                              .margins(ui::default_margins_no_bottom())
-                             .add(ui::button("Open Image")
+                             .add(ui::button(_("Open Image"))
                                       .icon(open_icon)
                                       .on_click([window, iw_ptr]() {
                                           svision3::FileDialog(window)
-                                              .title("Open Image")
+                                              .title(_("Open Image"))
                                               .open()
                                               .then([iw_ptr, window](auto path) {
                                                   if (path) {
@@ -688,7 +700,7 @@ int main(int argc, char *argv[]) {
                                       }))
                              .add(std::move(iw), ui::expand);
                      }())
-            .add_tab("Grid",
+            .add_tab(_("Grid"),
                      [&]() {
                          auto iconGrid = ui::icon_grid(grid_model);
                          auto sizeLabel = ui::label("48px");
@@ -696,35 +708,36 @@ int main(int argc, char *argv[]) {
                              .margins(ui::default_margins_no_bottom())
                              .add(ui::hbox()
                                       .margins(ui::no_margins())
-                                      .add(ui::label("Icon Size:"))
+                                      .add(ui::label(_("Icon Size:")))
                                       .add(ui::slider(48, 16, 256)
                                                .on_change([g = iconGrid.get(),
                                                            l = sizeLabel.get()](auto v) {
                                                    int size = static_cast<int>(v);
                                                    g->set_icon_size(size);
-                                                   l->set_text(fmt::format("{}px", size));
+                                                   l->set_text(
+                                                       fmt::format(fmt::runtime(_("{}px")), size));
                                                }),
                                            ui::expand)
                                       .add(sizeLabel)
-                                      .add(ui::checkbox("Scale Icons")
+                                      .add(ui::checkbox(_("Scale Icons"))
                                                .on_toggle([g = iconGrid.get()](auto checked) {
                                                    g->set_scale_icons(checked);
                                                })))
                              .add(iconGrid, ui::expand);
                      }())
             .add_tab(
-                "Editor", "[none]",
+                _("Editor"), _("[none]"),
                 ui::vbox()
                     .margins(ui::default_margins_no_bottom())
                     .add(ui::hbox()
                              .spacing(8)
                              .margins({0, 0, 0, 0})
-                             .add(ui::button("Open...").icon(open_icon).on_click(open_action))
-                             .add(ui::button("Save As...")
+                             .add(ui::button(_("Open...")).icon(open_icon).on_click(open_action))
+                             .add(ui::button(_("Save As..."))
                                       .on_click([&window, editor_ptr = editor.get(),
                                                  use_native_cb_ptr]() {
                                           svision3::FileDialog(window)
-                                              .title("Save File")
+                                              .title(_("Save File"))
                                               .use_native(use_native_cb_ptr->checked())
                                               .save()
                                               .then([editor_ptr](auto path) {
@@ -736,11 +749,11 @@ int main(int argc, char *argv[]) {
                                                   }
                                               });
                                       }))
-                             .add(ui::button("Choose Directory...")
+                             .add(ui::button(_("Choose Directory..."))
                                       .icon(directory_icon)
                                       .on_click([&window, use_native_cb_ptr]() {
                                           svision3::DirectoryDialog(window)
-                                              .title("Choose Directory")
+                                              .title(_("Choose Directory"))
                                               .use_native(use_native_cb_ptr->checked())
                                               .choose()
                                               .then([](auto path) {
@@ -754,13 +767,13 @@ int main(int argc, char *argv[]) {
                              .add(use_native_cb)
                              .add(ui::spacer(), ui::expand))
                     .add(editor, ui::expand))
-            .add_tab("Tree",
+            .add_tab(_("Tree"),
                      ui::vbox()
                          .margins(ui::default_margins_no_bottom())
                          .add(ui::tree_view(tree_model).alternate_row_colors(true), ui::expand))
-            .add_tab("Preview", preview_tab)
+            .add_tab(_("Preview"), preview_tab)
             .add_tab(
-                "Tabs",
+                _("Tabs"),
                 ui::vbox()
                     .margins(ui::no_margins())
                     .spacing(0)
@@ -772,69 +785,79 @@ int main(int argc, char *argv[]) {
                                      .orientation(svision3::TabOrientation::West)
                                      .leading_widget(make_plus())
                                      .trailing_widget(make_close())
-                                     .add_tab("West 1", ui::label("West 1 Content")
-                                                            .alignment(svision3::Alignment::Center))
-                                     .add_tab("West 2", ui::label("West 2 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.8, 1.0, 0.8)))
-                                     .add_tab("West 3", ui::label("West 3 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.7, 1.0, 0.7)))
-                                     .add_tab("West 4", ui::label("West 4 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.6, 1.0, 0.6)))
-                                     .add_tab("West 5", ui::label("West 5 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.5, 1.0, 0.5))),
+                                     .add_tab(_("West 1"),
+                                              ui::label(_("West 1 Content"))
+                                                  .alignment(svision3::Alignment::Center))
+                                     .add_tab(
+                                         _("West 2"),
+                                         ui::label(_("West 2 Content"))
+                                             .alignment(svision3::Alignment::Center)
+                                             .background_color(svision3::Color::rgb(0.8, 1.0, 0.8)))
+                                     .add_tab(
+                                         _("West 3"),
+                                         ui::label(_("West 3 Content"))
+                                             .alignment(svision3::Alignment::Center)
+                                             .background_color(svision3::Color::rgb(0.7, 1.0, 0.7)))
+                                     .add_tab(
+                                         _("West 4"),
+                                         ui::label(_("West 4 Content"))
+                                             .alignment(svision3::Alignment::Center)
+                                             .background_color(svision3::Color::rgb(0.6, 1.0, 0.6)))
+                                     .add_tab(_("West 5"),
+                                              ui::label(_("West 5 Content"))
+                                                  .alignment(svision3::Alignment::Center)
+                                                  .background_color(
+                                                      svision3::Color::rgb(0.5, 1.0, 0.5))),
                                  ui::expand)
                             .add(ui::tab_widget()
                                      .orientation(svision3::TabOrientation::East)
                                      .leading_widget(make_plus())
                                      .trailing_widget(make_close())
-                                     .add_tab("East 1", ui::label("East 1 Content")
-                                                            .alignment(svision3::Alignment::Center))
-                                     .add_tab("East 2", ui::label("East 2 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.8, 0.8, 1.0)))
-                                     .add_tab("East 3", ui::label("East 3 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.7, 0.7, 1.0)))
-                                     .add_tab("East 4", ui::label("East 4 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.6, 0.6, 1.0)))
-                                     .add_tab("East 5", ui::label("East 5 Content")
-                                                            .alignment(svision3::Alignment::Center)
-                                                            .background_color(svision3::Color::rgb(
-                                                                0.5, 0.5, 1.0))),
+                                     .add_tab(_("East 1"),
+                                              ui::label(_("East 1 Content"))
+                                                  .alignment(svision3::Alignment::Center))
+                                     .add_tab(
+                                         _("East 2"),
+                                         ui::label(_("East 2 Content"))
+                                             .alignment(svision3::Alignment::Center)
+                                             .background_color(svision3::Color::rgb(0.8, 0.8, 1.0)))
+                                     .add_tab(
+                                         _("East 3"),
+                                         ui::label(_("East 3 Content"))
+                                             .alignment(svision3::Alignment::Center)
+                                             .background_color(svision3::Color::rgb(0.7, 0.7, 1.0)))
+                                     .add_tab(
+                                         _("East 4"),
+                                         ui::label(_("East 4 Content"))
+                                             .alignment(svision3::Alignment::Center)
+                                             .background_color(svision3::Color::rgb(0.6, 0.6, 1.0)))
+                                     .add_tab(_("East 5"),
+                                              ui::label(_("East 5 Content"))
+                                                  .alignment(svision3::Alignment::Center)
+                                                  .background_color(
+                                                      svision3::Color::rgb(0.5, 0.5, 1.0))),
                                  ui::expand),
                         ui::expand)
                     .add(ui::tab_widget()
                              .orientation(svision3::TabOrientation::South)
                              .leading_widget(make_plus())
                              .trailing_widget(make_close())
-                             .add_tab("South 1", ui::label("South 1 Content")
-                                                     .alignment(svision3::Alignment::Center))
-                             .add_tab("South 2",
-                                      ui::label("South 2 Content")
+                             .add_tab(_("South 1"), ui::label(_("South 1 Content"))
+                                                        .alignment(svision3::Alignment::Center))
+                             .add_tab(_("South 2"),
+                                      ui::label(_("South 2 Content"))
                                           .alignment(svision3::Alignment::Center)
                                           .background_color(svision3::Color::rgb(1.0, 0.8, 0.8)))
-                             .add_tab("South 3",
-                                      ui::label("South 3 Content")
+                             .add_tab(_("South 3"),
+                                      ui::label(_("South 3 Content"))
                                           .alignment(svision3::Alignment::Center)
                                           .background_color(svision3::Color::rgb(1.0, 0.7, 0.7)))
-                             .add_tab("South 4",
-                                      ui::label("South 4 Content")
+                             .add_tab(_("South 4"),
+                                      ui::label(_("South 4 Content"))
                                           .alignment(svision3::Alignment::Center)
                                           .background_color(svision3::Color::rgb(1.0, 0.6, 0.6)))
-                             .add_tab("South 5",
-                                      ui::label("South 5 Content")
+                             .add_tab(_("South 5"),
+                                      ui::label(_("South 5 Content"))
                                           .alignment(svision3::Alignment::Center)
                                           .background_color(svision3::Color::rgb(1.0, 0.5, 0.5)))));
 
@@ -846,53 +869,54 @@ int main(int argc, char *argv[]) {
             .spacing(ui::no_spacing)
             .add(ui::menubar()
                      .add_menu(
-                         ui::menu("&File")
+                         ui::menu(_("&File"))
                              .action(new_cmd)
                              .action(open_cmd)
                              .action(save_cmd)
                              .action(export_cmd)
                              .separator()
                              .submenu(
-                                 "Recent &Files",
+                                 _("Recent &Files"),
                                  ui::menu()
                                      .action("&File1.txt", [] { spdlog::info("Opening File1"); })
                                      .action("&File2.txt", [] { spdlog::info("Opening File2"); }))
                              .separator()
                              .action(exit_cmd))
-                     .add_menu(ui::menu("&Edit")
+                     .add_menu(ui::menu(_("&Edit"))
                                    .action(undo_cmd)
                                    .action(redo_cmd)
                                    .separator()
-                                   .action("Cut", [] { spdlog::info("Menu: Cut"); })
-                                   .action("Copy", [] { spdlog::info("Menu: Copy"); })
-                                   .action("Paste", [] { spdlog::info("Menu: Paste"); }))
-                     .add_menu(ui::menu("&Help")
-                                   .action("About",
+                                   .action(_("Cut"), [] { spdlog::info("Menu: Cut"); })
+                                   .action(_("Copy"), [] { spdlog::info("Menu: Copy"); })
+                                   .action(_("Paste"), [] { spdlog::info("Menu: Paste"); }))
+                     .add_menu(ui::menu(_("&Help"))
+                                   .action(_("About"),
                                            [&window] {
                                                svision3::MessageBox(window)
-                                                   .title("About SVision3")
+                                                   .title(_("About SVision3"))
                                                    .markdown()
-                                                   .message("## SVision3\n\n"
-                                                            "Declarative API demo application.\n\n"
-                                                            "Demo of a C++ **cross-platform** UI "
-                                                            "toolkit.")
+                                                   .message(
+                                                       _("## SVision3\n\n"
+                                                         "Declarative API demo application.\n\n"
+                                                         "Demo of a C++ **cross-platform** UI "
+                                                         "toolkit."))
                                                    .show();
                                            })))
             .add(ui::toolbar()
-                     .command("OK", [] { spdlog::info("Toolbar: OK"); })
+                     .command(_("OK"), [] { spdlog::info("Toolbar: OK"); })
                      .command(exit_cmd)
                      .separator()
-                     .command("Disabled", "This command is disabled")
+                     .command(_("Disabled"), _("This command is disabled"))
                      .disable()
-                     .command("Increase count", "Increase the counter", {}, repeat_action)
+                     .command(_("Increase count"), _("Increase the counter"), {}, repeat_action)
                      .add(ui::spacer(), ui::expand)
                      .add(toolbar_theme_toggle)
                      .add(toolbar_theme_combo))
             .add(rootWidget, ui::expand)
             .add(ui::hbox()
-                     .add(ui::button("About").disable())
+                     .add(ui::button(_("About")).disable())
                      .add(ui::spacer(), ui::expand)
-                     .add(ui::button("Toast").on_click([window] {
+                     .add(ui::button(_("Toast")).on_click([window] {
                          static const std::optional<svision3::Color> colors[] = {
                              svision3::Color::rgb(1.0f, 0.85f, 0.85f),
                              svision3::Color::rgb(0.85f, 1.0f, 0.85f),
@@ -902,7 +926,7 @@ int main(int argc, char *argv[]) {
                              std::nullopt,
                          };
                          static int count = 0;
-                         auto title = fmt::format("Toast #{}", count++);
+                         auto title = fmt::format(fmt::runtime(_("Toast #{}")), count++);
                          auto builder = ui::toast().title(title).timeout(7);
                          auto bg = colors[count % 6];
 
@@ -916,8 +940,8 @@ int main(int argc, char *argv[]) {
                          }
                          window->show_toast(builder);
                      }))
-                     .add(ui::button("Export to JSON").command(export_cmd))
-                     .add(ui::button("&Quit").on_click([&window] { window->close(); })))
+                     .add(ui::button(_("Export to JSON")).command(export_cmd))
+                     .add(ui::button(_("&Quit")).on_click([&window] { window->close(); })))
             .add(std::move(status_bar_elem)));
 
     window->resize_to_fit();

@@ -1,0 +1,434 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "## SVision3\n\n"
+msgstr "## SVision3\n\n"
+
+msgid "&Dark"
+msgstr "&Oscuro"
+
+msgid "&Edit"
+msgstr "&Edición"
+
+msgid "&File"
+msgstr "&Archivo"
+
+msgid "&Help"
+msgstr "&Ayuda"
+
+msgid "&Light"
+msgstr "&Claro"
+
+msgid "&Quit"
+msgstr "&Salir"
+
+msgid "&Username:"
+msgstr "&Nombre de usuario:"
+
+msgid "About"
+msgstr "Acerca de"
+
+msgid "About SVision3"
+msgstr "Acerca de SVision3"
+
+msgid "Album"
+msgstr "Álbum"
+
+msgid "Archive"
+msgstr "Archivo"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Auto &repeat"
+msgstr "&Repetición automática"
+
+msgid "Browser"
+msgstr "Navegador"
+
+msgid "Calculator"
+msgstr "Calculadora"
+
+msgid "Choose Directory"
+msgstr "Elegir directorio"
+
+msgid "Choose Directory..."
+msgstr "Elegir directorio..."
+
+msgid "Computer"
+msgstr "Equipo"
+
+msgid "Connecting..."
+msgstr "Conectando..."
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Count: 0"
+msgstr "Contador: 0"
+
+msgid "Count: {}"
+msgstr "Contador: {}"
+
+msgid "Cut"
+msgstr "Cortar"
+
+msgid "Declarative Kitchen sink"
+msgstr "Demostración declarativa completa"
+
+msgid "Delay (ms):"
+msgstr "Retardo (ms):"
+
+msgid "Disabled"
+msgstr "Desactivado"
+
+msgid "Document"
+msgstr "Documento"
+
+msgid "Duration"
+msgstr "Duración"
+
+msgid "East 1"
+msgstr "Este 1"
+
+msgid "East 1 Content"
+msgstr "Contenido este 1"
+
+msgid "East 2"
+msgstr "Este 2"
+
+msgid "East 2 Content"
+msgstr "Contenido este 2"
+
+msgid "East 3"
+msgstr "Este 3"
+
+msgid "East 3 Content"
+msgstr "Contenido este 3"
+
+msgid "East 4"
+msgstr "Este 4"
+
+msgid "East 4 Content"
+msgstr "Contenido este 4"
+
+msgid "East 5"
+msgstr "Este 5"
+
+msgid "East 5 Content"
+msgstr "Contenido este 5"
+
+msgid "Editor"
+msgstr "Editor"
+
+msgid "Email address (visual)"
+msgstr "Dirección de correo (visual)"
+
+msgid "Empty"
+msgstr "Vacío"
+
+msgid "Enable &notifications"
+msgstr "Activar &notificaciones"
+
+msgid "Enter username"
+msgstr "Introduce el nombre de usuario"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Executable"
+msgstr "Ejecutable"
+
+msgid "Exit"
+msgstr "Salir"
+
+msgid "Export JSON"
+msgstr "Exportar JSON"
+
+msgid "Export Window to JSON"
+msgstr "Exportar ventana a JSON"
+
+msgid "Export to JSON"
+msgstr "Exportar a JSON"
+
+msgid "Filter songs..."
+msgstr "Filtrar canciones..."
+
+msgid "Folder"
+msgstr "Carpeta"
+
+msgid "Game"
+msgstr "Juego"
+
+msgid "Grid"
+msgstr "Cuadrícula"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "Harddisk"
+msgstr "Disco duro"
+
+msgid "Icon Size:"
+msgstr "Tamaño de iconos:"
+
+msgid "Image"
+msgstr "Imagen"
+
+msgid "Increase count"
+msgstr "Aumentar contador"
+
+msgid "Increase the counter"
+msgstr "Aumentar el contador"
+
+msgid "Info"
+msgstr "Información"
+
+msgid "Inputs"
+msgstr "Entradas"
+
+msgid "Invalid"
+msgstr "No válido"
+
+msgid "Keyboard"
+msgstr "Teclado"
+
+msgid "Light Theme"
+msgstr "Tema claro"
+
+msgid "Main"
+msgstr "Principal"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Mouse"
+msgstr "Ratón"
+
+msgid "New"
+msgstr "Nuevo"
+
+msgid "Numbers only (blocking)"
+msgstr "Solo números (bloqueante)"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open Document"
+msgstr "Abrir documento"
+
+msgid "Open File"
+msgstr "Abrir archivo"
+
+msgid "Open Image"
+msgstr "Abrir imagen"
+
+msgid "Open..."
+msgstr "Abrir..."
+
+msgid "Other"
+msgstr "Otro"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Paste"
+msgstr "Pegar"
+
+msgid "Platform: {} | Painter: {}"
+msgstr "Plataforma: {} | Motor: {}"
+
+msgid "Platform: {} | Painter: {} | DPI scale: {:.3f}"
+msgstr "Plataforma: {} | Motor: {} | Escala DPI: {:.3f}"
+
+msgid "Preview"
+msgstr "Vista previa"
+
+msgid "Processing"
+msgstr "Procesando"
+
+msgid "Question"
+msgstr "Pregunta"
+
+msgid "Ready"
+msgstr "Listo"
+
+msgid "Recent &Files"
+msgstr "&Archivos recientes"
+
+msgid "Redo"
+msgstr "Rehacer"
+
+msgid "Regular input"
+msgstr "Entrada normal"
+
+msgid "Removable"
+msgstr "Extraíble"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Save As..."
+msgstr "Guardar como..."
+
+msgid "Save File"
+msgstr "Guardar archivo"
+
+msgid "Scale Icons"
+msgstr "Escalar iconos"
+
+msgid "Scanning"
+msgstr "Explorando"
+
+msgid "Show debug frames"
+msgstr "Mostrar marcos de depuración"
+
+msgid "Show performance stats"
+msgstr "Mostrar estadísticas de rendimiento"
+
+msgid "Show widget inspector"
+msgstr "Mostrar inspector de widgets"
+
+msgid "Simulated delay per item (ms)"
+msgstr "Retardo simulado por elemento (ms)"
+
+msgid "Song"
+msgstr "Canción"
+
+msgid "Songs"
+msgstr "Canciones"
+
+msgid "South 1"
+msgstr "Sur 1"
+
+msgid "South 1 Content"
+msgstr "Contenido sur 1"
+
+msgid "South 2"
+msgstr "Sur 2"
+
+msgid "South 2 Content"
+msgstr "Contenido sur 2"
+
+msgid "South 3"
+msgstr "Sur 3"
+
+msgid "South 3 Content"
+msgstr "Contenido sur 3"
+
+msgid "South 4"
+msgstr "Sur 4"
+
+msgid "South 4 Content"
+msgstr "Contenido sur 4"
+
+msgid "South 5"
+msgstr "Sur 5"
+
+msgid "South 5 Content"
+msgstr "Contenido sur 5"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Table"
+msgstr "Tabla"
+
+msgid "Tabs"
+msgstr "Pestañas"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "This checkbox cycles through 3 states (Alt+S)"
+msgstr "Esta casilla alterna entre 3 estados (Alt+S)"
+
+msgid "This command is disabled"
+msgstr "Este comando está desactivado"
+
+msgid "This text cannot be edited"
+msgstr "Este texto no se puede editar"
+
+msgid "Toast"
+msgstr "Notificación"
+
+msgid "Toast #{}"
+msgstr "Notificación n.º {}"
+
+msgid "Toggle desktop notifications (Alt+N)"
+msgstr "Activar/desactivar notificaciones de escritorio (Alt+N)"
+
+msgid "Toggle me"
+msgstr "Alternar"
+
+msgid "Tree"
+msgstr "Árbol"
+
+msgid "Tri-&state option"
+msgstr "Opción de &tres estados"
+
+msgid "Undo"
+msgstr "Deshacer"
+
+msgid "Use GitHub CSS"
+msgstr "Usar CSS de GitHub"
+
+msgid "Use native dialogs"
+msgstr "Usar diálogos nativos"
+
+msgid "Valid"
+msgstr "Válido"
+
+msgid "Video"
+msgstr "Vídeo"
+
+msgid "Warning"
+msgstr "Advertencia"
+
+msgid "West 1"
+msgstr "Oeste 1"
+
+msgid "West 1 Content"
+msgstr "Contenido oeste 1"
+
+msgid "West 2"
+msgstr "Oeste 2"
+
+msgid "West 2 Content"
+msgstr "Contenido oeste 2"
+
+msgid "West 3"
+msgstr "Oeste 3"
+
+msgid "West 3 Content"
+msgstr "Contenido oeste 3"
+
+msgid "West 4"
+msgstr "Oeste 4"
+
+msgid "West 4 Content"
+msgstr "Contenido oeste 4"
+
+msgid "West 5"
+msgstr "Oeste 5"
+
+msgid "West 5 Content"
+msgstr "Contenido oeste 5"
+
+msgid "Year"
+msgstr "Año"
+
+msgid "[none]"
+msgstr "[ninguno]"
+
+msgid "{}px"
+msgstr "{}px"

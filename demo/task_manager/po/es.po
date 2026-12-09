@@ -1,0 +1,239 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " GB"
+msgstr " GB"
+
+msgid " Mbps"
+msgstr " Mbps"
+
+msgid "(unavailable)"
+msgstr "(no disponible)"
+
+msgid "**{}**  (pid {})\n\n"
+msgstr "**{}**  (pid {})\n\n"
+
+msgid "Above Normal"
+msgstr "Por encima de lo normal"
+
+msgid "Below Normal"
+msgstr "Por debajo de lo normal"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "CPU %"
+msgstr "CPU %"
+
+msgid "CPU Cores"
+msgstr "Núcleos de CPU"
+
+msgid "CPU Usage"
+msgstr "Uso de CPU"
+
+msgid "CPU {}"
+msgstr "CPU {}"
+
+msgid "Copy Details"
+msgstr "Copiar detalles"
+
+msgid "Ctrl+Break"
+msgstr "Ctrl+Break"
+
+msgid "Ctrl+C (Interrupt)"
+msgstr "Ctrl+C (Interrumpir)"
+
+msgid "Dead"
+msgstr "Muerto"
+
+msgid "Disk Sleep"
+msgstr "Espera de disco"
+
+msgid "Filter by name..."
+msgstr "Filtrar por nombre..."
+
+msgid "Goto Exe"
+msgstr "Ir al ejecutable"
+
+msgid "High"
+msgstr "Alta"
+
+msgid "Idle"
+msgstr "Inactivo"
+
+msgid "Memory"
+msgstr "Memoria"
+
+msgid "Memory (MB)"
+msgstr "Memoria (MB)"
+
+msgid "Memory Usage"
+msgstr "Uso de memoria"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Network"
+msgstr "Red"
+
+msgid "Network Throughput"
+msgstr "Rendimiento de red"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "PID"
+msgstr "PID"
+
+msgid "Processes"
+msgstr "Procesos"
+
+msgid "Quit"
+msgstr "Salir"
+
+msgid "Realtime"
+msgstr "Tiempo real"
+
+msgid "Running"
+msgstr "En ejecución"
+
+msgid "Running (efficiency)"
+msgstr "En ejecución (eficiencia)"
+
+msgid "SIGABRT (6) -- Abort"
+msgstr "SIGABRT (6) -- Abortar"
+
+msgid "SIGALRM (14) -- Alarm clock"
+msgstr "SIGALRM (14) -- Reloj de alarma"
+
+msgid "SIGBUS (7) -- Bus error"
+msgstr "SIGBUS (7) -- Error de bus"
+
+msgid "SIGCHLD (17) -- Child status changed"
+msgstr "SIGCHLD (17) -- Cambió el estado del proceso hijo"
+
+msgid "SIGCONT (18) -- Continue"
+msgstr "SIGCONT (18) -- Continuar"
+
+msgid "SIGFPE (8) -- Floating point exception"
+msgstr "SIGFPE (8) -- Excepción de coma flotante"
+
+msgid "SIGHUP (1) -- Hangup"
+msgstr "SIGHUP (1) -- Colgar"
+
+msgid "SIGILL (4) -- Illegal instruction"
+msgstr "SIGILL (4) -- Instrucción ilegal"
+
+msgid "SIGINT (2) -- Interrupt"
+msgstr "SIGINT (2) -- Interrumpir"
+
+msgid "SIGIO (29) -- I/O now possible"
+msgstr "SIGIO (29) -- E/S ahora posible"
+
+msgid "SIGKILL (9) -- Kill"
+msgstr "SIGKILL (9) -- Matar"
+
+msgid "SIGPIPE (13) -- Broken pipe"
+msgstr "SIGPIPE (13) -- Tubería rota"
+
+msgid "SIGPROF (27) -- Profiling timer expired"
+msgstr "SIGPROF (27) -- Temporizador de perfilado expirado"
+
+msgid "SIGPWR (30) -- Power failure"
+msgstr "SIGPWR (30) -- Fallo de alimentación"
+
+msgid "SIGQUIT (3) -- Quit"
+msgstr "SIGQUIT (3) -- Salir"
+
+msgid "SIGSEGV (11) -- Segmentation fault"
+msgstr "SIGSEGV (11) -- Fallo de segmentación"
+
+msgid "SIGSTKFLT (16) -- Stack fault"
+msgstr "SIGSTKFLT (16) -- Fallo de pila"
+
+msgid "SIGSTOP (19) -- Stop"
+msgstr "SIGSTOP (19) -- Detener"
+
+msgid "SIGSYS (31) -- Bad system call"
+msgstr "SIGSYS (31) -- Llamada al sistema incorrecta"
+
+msgid "SIGTERM (15) -- Terminate"
+msgstr "SIGTERM (15) -- Terminar"
+
+msgid "SIGTRAP (5) -- Trace/breakpoint trap"
+msgstr "SIGTRAP (5) -- Trampa de traza/punto de interrupción"
+
+msgid "SIGTSTP (20) -- Terminal stop"
+msgstr "SIGTSTP (20) -- Parada del terminal"
+
+msgid "SIGTTIN (21) -- Background read from tty"
+msgstr "SIGTTIN (21) -- Lectura en segundo plano desde tty"
+
+msgid "SIGTTOU (22) -- Background write to tty"
+msgstr "SIGTTOU (22) -- Escritura en segundo plano en tty"
+
+msgid "SIGURG (23) -- Urgent socket condition"
+msgstr "SIGURG (23) -- Condición urgente del socket"
+
+msgid "SIGUSR1 (10) -- User-defined 1"
+msgstr "SIGUSR1 (10) -- Definida por el usuario 1"
+
+msgid "SIGUSR2 (12) -- User-defined 2"
+msgstr "SIGUSR2 (12) -- Definida por el usuario 2"
+
+msgid "SIGVTALRM (26) -- Virtual alarm clock"
+msgstr "SIGVTALRM (26) -- Reloj de alarma virtual"
+
+msgid "SIGWINCH (28) -- Window resize"
+msgstr "SIGWINCH (28) -- Redimensionar ventana"
+
+msgid "SIGXCPU (24) -- CPU time limit exceeded"
+msgstr "SIGXCPU (24) -- Límite de tiempo de CPU excedido"
+
+msgid "SIGXFSZ (25) -- File size limit exceeded"
+msgstr "SIGXFSZ (25) -- Límite de tamaño de archivo excedido"
+
+msgid "Send Signal"
+msgstr "Enviar señal"
+
+msgid "Sleeping"
+msgstr "Durmiendo"
+
+msgid "State"
+msgstr "Estado"
+
+msgid "Stopped"
+msgstr "Detenido"
+
+msgid "Task Manager"
+msgstr "Administrador de tareas"
+
+msgid "Terminate"
+msgstr "Terminar"
+
+msgid "Threads"
+msgstr "Hilos"
+
+msgid "Tracing"
+msgstr "Rastreo"
+
+msgid "Unknown"
+msgstr "Desconocido"
+
+msgid "Zombie"
+msgstr "Zombi"
+
+msgid "none"
+msgstr "ninguno"
+
+msgid "uid {}"
+msgstr "uid {}"
+
+msgid "unknown"
+msgstr "desconocido"

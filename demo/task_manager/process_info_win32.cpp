@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
-// Windows implementation of demo/process_info.hpp -- the counterpart to
+// Windows implementation of demo/task_manager/process_info.hpp -- the counterpart to
 // process_info_linux.cpp. Enumeration is Toolhelp32 (CreateToolhelp32Snapshot),
 // per-process CPU/memory come from GetProcessTimes/GetProcessMemoryInfo, and
 // the network counters from GetIfTable2.
 
+#include "i18n/translate.hpp"
 #include "process_info.hpp"
 #include "svision3/win32/win32_utils.hpp"
 
@@ -103,7 +104,7 @@ std::string format_filetime_local(FILETIME const &ft) {
     auto st = SYSTEMTIME{};
     auto local = FILETIME{};
     if (!FileTimeToLocalFileTime(&ft, &local) || !FileTimeToSystemTime(&local, &st)) {
-        return "unknown";
+        return _("unknown");
     }
     return fmt::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", st.wYear, st.wMonth, st.wDay,
                        st.wHour, st.wMinute, st.wSecond);
@@ -112,19 +113,19 @@ std::string format_filetime_local(FILETIME const &ft) {
 std::string priority_class_name(DWORD cls) {
     switch (cls) {
     case IDLE_PRIORITY_CLASS:
-        return "Idle";
+        return _("Idle");
     case BELOW_NORMAL_PRIORITY_CLASS:
-        return "Below Normal";
+        return _("Below Normal");
     case NORMAL_PRIORITY_CLASS:
-        return "Normal";
+        return _("Normal");
     case ABOVE_NORMAL_PRIORITY_CLASS:
-        return "Above Normal";
+        return _("Above Normal");
     case HIGH_PRIORITY_CLASS:
-        return "High";
+        return _("High");
     case REALTIME_PRIORITY_CLASS:
-        return "Realtime";
+        return _("Realtime");
     default:
-        return "Unknown";
+        return _("Unknown");
     }
 }
 
@@ -151,18 +152,18 @@ std::string process_name_for(int pid) {
 std::string token_user_name(HANDLE process) {
     auto raw_token = HANDLE{};
     if (!OpenProcessToken(process, TOKEN_QUERY, &raw_token)) {
-        return "unknown";
+        return _("unknown");
     }
     auto token = Handle{raw_token};
 
     auto needed = DWORD{0};
     GetTokenInformation(token.h, TokenUser, nullptr, 0, &needed);
     if (needed == 0) {
-        return "unknown";
+        return _("unknown");
     }
     auto buffer = std::vector<unsigned char>(needed);
     if (!GetTokenInformation(token.h, TokenUser, buffer.data(), needed, &needed)) {
-        return "unknown";
+        return _("unknown");
     }
 
     auto const *user = reinterpret_cast<TOKEN_USER const *>(buffer.data());
@@ -173,7 +174,7 @@ std::string token_user_name(HANDLE process) {
     auto use = SID_NAME_USE{};
     if (!LookupAccountSidW(nullptr, user->User.Sid, name.data(), &name_len, domain.data(),
                            &domain_len, &use)) {
-        return "unknown";
+        return _("unknown");
     }
     auto domain_str = to_utf8(domain.data());
     auto name_str = to_utf8(name.data());
@@ -208,12 +209,12 @@ std::vector<ProcessRow> list_processes(std::unordered_map<int, uint64_t> &prev_t
         // real "Suspended" answer would mean walking every thread of every
         // process on a 2-second refresh. Efficiency mode is the one distinction
         // it does expose cheaply, so that is what this column reports.
-        row.state = "Running";
+        row.state = _("Running");
 
         auto process = Handle{open_for_query(pid)};
         if (process) {
             if (is_efficiency_mode(process.h)) {
-                row.state = "Running (efficiency)";
+                row.state = _("Running (efficiency)");
             }
 
             auto creation = FILETIME{};
@@ -307,13 +308,13 @@ ProcessDetail get_process_detail(int pid) {
 }
 
 std::string format_tooltip(ProcessDetail const &d) {
-    return fmt::format("**{}**  (pid {})\n\n"
-                       "- **Exe:** {}\n"
-                       "- **User:** {}\n"
-                       "- **Parent:** {}\n"
-                       "- **Priority:** {}\n"
-                       "- **Memory:** {:.1f} MB commit (peak {:.1f} MB)\n"
-                       "- **Started:** {}\n",
+    return fmt::format(fmt::runtime(_("**{}**  (pid {})\n\n"
+                                      "- **Exe:** {}\n"
+                                      "- **User:** {}\n"
+                                      "- **Parent:** {}\n"
+                                      "- **Priority:** {}\n"
+                                      "- **Memory:** {:.1f} MB commit (peak {:.1f} MB)\n"
+                                      "- **Started:** {}\n")),
                        d.name, d.pid, d.exe_path, d.user, d.parent,
                        priority_class_name(static_cast<DWORD>(d.priority)),
                        static_cast<float>(d.vm_size_kb) / 1024.0f,
@@ -349,9 +350,9 @@ enum class WinSignal : int { Terminate = 1, CtrlC = 2, CtrlBreak = 3 };
 
 std::vector<SignalAction> available_signals() {
     return {
-        {"Terminate", static_cast<int>(WinSignal::Terminate)},
-        {"Ctrl+C (Interrupt)", static_cast<int>(WinSignal::CtrlC)},
-        {"Ctrl+Break", static_cast<int>(WinSignal::CtrlBreak)},
+        {_("Terminate"), static_cast<int>(WinSignal::Terminate)},
+        {_("Ctrl+C (Interrupt)"), static_cast<int>(WinSignal::CtrlC)},
+        {_("Ctrl+Break"), static_cast<int>(WinSignal::CtrlBreak)},
     };
 }
 

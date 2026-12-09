@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "declarative.hpp"
+#include "i18n/translate.hpp"
 
 #include <algorithm>
 #include <array>
@@ -9,6 +10,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 
 #include <spdlog/fmt/fmt.h>
 #include <spdlog/spdlog.h>
@@ -47,7 +49,7 @@ class FileTextEdit : public TextEdit {
             set_text(std::string(std::istreambuf_iterator<char>(f), {}));
         }
 
-        save_cmd_ = Command::create("Save", [this] { save(); });
+        save_cmd_ = Command::create(_("Save"), [this] { save(); });
         save_cmd_->set_shortcut("Std+S");
         save_cmd_->set_icon(XDG::IconActions::documentSave);
         save_cmd_->set_group("file");
@@ -81,7 +83,7 @@ class ImageView : public ImageWidget {
     DECLARE_WIDGET(ImageView)
   public:
     ImageView() {
-        info_cmd_ = Command::create("Image Information", [this] { show_info(); });
+        info_cmd_ = Command::create(_("Image Information"), [this] { show_info(); });
         info_cmd_->set_icon(XDG::IconActions::documentProperties);
         info_cmd_->set_group("help");
         add_command(info_cmd_);
@@ -93,7 +95,7 @@ class ImageView : public ImageWidget {
             return;
         }
         MessageBox(window())
-            .title("Image Information")
+            .title(_("Image Information"))
             .icon(MessageBoxIcon::Information)
             .markdown()
             .message(describe())
@@ -103,11 +105,11 @@ class ImageView : public ImageWidget {
     std::string describe() const {
         auto const &data = image();
         if (!data) {
-            return "No image is loaded.";
+            return _("No image is loaded.");
         }
 
         auto name = source_path().empty()
-                        ? std::string("Untitled image")
+                        ? _("Untitled image")
                         : std::filesystem::path(source_path()).filename().string();
         auto bytes = static_cast<double>(data->pixels.size());
         auto const *unit = "bytes";
@@ -119,18 +121,20 @@ class ImageView : public ImageWidget {
             unit = "KiB";
         }
 
-        auto text = "## " + name + "\n\n";
+        auto text = fmt::format(fmt::runtime(_("## {}")), name) + "\n\n";
         if (!source_path().empty()) {
-            text += "- **Location:** " + source_path() + "\n";
+            text += fmt::format(fmt::runtime(_("- **Location:** {}")), source_path()) + "\n";
         }
-        text += "- **Dimensions:** " + std::to_string(data->width) + " x " +
-                std::to_string(data->height) + " pixels\n";
-        text += "- **Pixel format:** " +
-                std::string(data->format == PixelFormat::RGBA ? "RGBA" : "BGRA") + ", " +
-                std::to_string(data->channels) + " channels\n";
-        text += "- **In memory:** " + fmt::format("{:.1f}", bytes) + " " + unit + "\n";
-        text +=
-            "- **Zoom:** " + std::to_string(static_cast<int>(std::lround(zoom() * 100.0f))) + "%\n";
+        text += fmt::format(fmt::runtime(_("- **Dimensions:** {} x {} pixels")), data->width,
+                            data->height) +
+                "\n";
+        text += fmt::format(fmt::runtime(_("- **Pixel format:** {}, {} channels")),
+                            data->format == PixelFormat::RGBA ? "RGBA" : "BGRA", data->channels) +
+                "\n";
+        text += fmt::format(fmt::runtime(_("- **In memory:** {:.1f} {}")), bytes, unit) + "\n";
+        text += fmt::format(fmt::runtime(_("- **Zoom:** {}%")),
+                            static_cast<int>(std::lround(zoom() * 100.0f))) +
+                "\n";
         return text;
     }
 
@@ -202,13 +206,13 @@ static std::unique_ptr<Widget> make_inspector() {
     auto lbl = [](std::string_view t) { return std::make_unique<Label>(std::string(t)); };
     auto val = [](std::string_view t) { return std::make_unique<Label>(std::string(t)); };
 
-    form->add_row(lbl("Type:"), val("TextEdit"));
-    form->add_row(lbl("X:"), val("220"));
-    form->add_row(lbl("Y:"), val("0"));
-    form->add_row(lbl("Width:"), val("560"));
-    form->add_row(lbl("Height:"), val("600"));
-    form->add_row(lbl("Visible:"), val("true"));
-    form->add_row(lbl("Enabled:"), val("true"));
+    form->add_row(lbl(_("Type:")), val("TextEdit"));
+    form->add_row(lbl(_("X:")), val("220"));
+    form->add_row(lbl(_("Y:")), val("0"));
+    form->add_row(lbl(_("Width:")), val("560"));
+    form->add_row(lbl(_("Height:")), val("600"));
+    form->add_row(lbl(_("Visible:")), val("true"));
+    form->add_row(lbl(_("Enabled:")), val("true"));
 
     return form;
 }
@@ -226,7 +230,8 @@ static auto make_console() {
 }
 
 static auto make_problems() {
-    auto model = std::make_shared<StringListModel>(std::vector<std::string>{"No problems found."});
+    auto model =
+        std::make_shared<StringListModel>(std::vector<std::string>{_("No problems found.")});
     return ui::list_view(model);
 }
 
@@ -239,18 +244,19 @@ static auto make_problems() {
 // from the application afterwards is a crash waiting for the next event.
 class ProjectPlugin : public Plugin {
   public:
+    ProjectPlugin() : display_name_(_("&Project")) {}
     std::string_view name() const override { return "project"; }
-    std::string_view display_name() const override { return "&Project"; }
+    std::string_view display_name() const override { return display_name_; }
 
     void install(PluginHost &host) override {
         if (auto *docks = host.docks()) {
             // Keep what add_dock() hands back: uninstall() then takes out exactly
             // these panels, rather than whatever currently answers to their names.
             docks_ = {
-                docks->add_dock(DockPosition::East, "Outline", make_outline().w),
-                docks->add_dock(DockPosition::West, "Inspector", make_inspector()),
-                docks->add_dock(DockPosition::South, "Console", make_console().w),
-                docks->add_dock(DockPosition::South, "Problems", make_problems().w),
+                docks->add_dock(DockPosition::East, _("Outline"), make_outline().w),
+                docks->add_dock(DockPosition::West, _("Inspector"), make_inspector()),
+                docks->add_dock(DockPosition::South, _("Console"), make_console().w),
+                docks->add_dock(DockPosition::South, _("Problems"), make_problems().w),
             };
         }
 
@@ -259,13 +265,13 @@ class ProjectPlugin : public Plugin {
             return;
         }
 
-        menu_ = std::make_shared<Menu>("&Project");
+        menu_ = std::make_shared<Menu>(_("&Project"));
         // Build and Clean have no icon: the freedesktop set has nothing that means
         // either, and a wrong icon reads worse than none.
-        auto run = Command::create("&Run", [] { spdlog::info("Project: run"); });
+        auto run = Command::create(_("&Run"), [] { spdlog::info("Project: run"); });
         run->set_icon(XDG::IconActions::systemRun);
-        menu_->add_action("&Build", [] { spdlog::info("Project: build"); })
-            .add_action("&Clean", [] { spdlog::info("Project: clean"); })
+        menu_->add_action(_("&Build"), [] { spdlog::info("Project: build"); })
+            .add_action(_("&Clean"), [] { spdlog::info("Project: clean"); })
             .add_separator()
             .add_action(run);
 
@@ -303,6 +309,7 @@ class ProjectPlugin : public Plugin {
     }
 
   private:
+    std::string display_name_;
     std::vector<std::weak_ptr<Widget>> docks_;
     std::shared_ptr<Menu> menu_;
     std::unique_ptr<CommandAnchor> anchor_;
@@ -369,6 +376,10 @@ static auto apply_theme(ThemeStyle style, ColorScheme scheme) {
     Theme::set_current(std::move(theme));
 }
 
+namespace demo_i18n {
+auto register_local_cataglog() -> void;
+};
+
 int main(int argc, char *argv[]) {
     std::string screenshot_path;
     for (int i = 1; i < argc; i++) {
@@ -379,6 +390,8 @@ int main(int argc, char *argv[]) {
     }
 
     auto app = Application{};
+    demo_i18n::register_local_cataglog();
+
     app.set_decoration_mode(DecorationMode::PlatformCsdWithAppPalette);
     if (!app.use_xdg_icons()) {
         auto loader = std::make_unique<XdgImageLoader>();
@@ -390,12 +403,12 @@ int main(int argc, char *argv[]) {
     auto scheme = ColorScheme::Light;
     auto style = Theme::detect_system_style();
     apply_theme(style, scheme);
-    auto win = app.create_window("Dock Demo", {1200, 800});
+    auto win = app.create_window(_("Dock Demo"), {1200, 800});
 
     // Center: TabWidget with an editor and a picture, so the demo opens with both
     // kinds of tab already there -- switching between them is what makes the menus
     // change shape, and that is easier to notice than to go and set up.
-    auto center = ui::tab_widget().tabs_closable(true).add_tab("Welcome", make_center_editor());
+    auto center = ui::tab_widget().tabs_closable(true).add_tab(_("Welcome"), make_center_editor());
     auto center_ref = center.ref();
     center->on_tab_close = [center_ref](int index, std::string const &) {
         auto center_ptr = center_ref.lock();
@@ -420,7 +433,7 @@ int main(int argc, char *argv[]) {
             .dock_size(DockPosition::East, 200.0f)
             .dock_size(DockPosition::West, 200.0f)
             .dock_size(DockPosition::South, 200.0f)
-            .add_dock(DockPosition::East, "Files",
+            .add_dock(DockPosition::East, _("Files"),
                       ui::file_browser()
                           .margins({0, 0, 0, 0})
                           .browser_mode(true)
@@ -477,7 +490,7 @@ int main(int argc, char *argv[]) {
         auto cmd = Command::create(std::move(name), nullptr);
         cmd->set_checkable(true);
         cmd->set_execute_func([theme_cmds, chosen = cmd.get(), style, scheme] {
-            apply_theme(style,scheme);
+            apply_theme(style, scheme);
 
             for (auto const &other : *theme_cmds) {
                 other.command->set_checked(other.command.get() == chosen);
@@ -487,7 +500,7 @@ int main(int argc, char *argv[]) {
         return cmd;
     };
 
-    auto cmd_toggle_docks = Command::create("Toggle Docks", [dock_ref]() {
+    auto cmd_toggle_docks = Command::create(_("Toggle Docks"), [dock_ref]() {
         auto dock_ptr = dock_ref.lock();
         if (!dock_ptr) {
             return;
@@ -512,7 +525,7 @@ int main(int argc, char *argv[]) {
     cmd_toggle_docks->set_enabled(*vertical);
     win->add_command(cmd_toggle_docks);
 
-    auto cmd_vertical_tabs = Command::create("Vertical Tabs", nullptr);
+    auto cmd_vertical_tabs = Command::create(_("Vertical Tabs"), nullptr);
     cmd_vertical_tabs->set_checkable(true);
     cmd_vertical_tabs->set_checked(*vertical);
     auto toggle_vertical = [dock_ref, vertical, cmd_toggle_docks, cmd = cmd_vertical_tabs.get()]() {
@@ -549,7 +562,7 @@ int main(int argc, char *argv[]) {
 
     cmd_vertical_tabs->set_execute_func(toggle_vertical);
 
-    auto cmd_inspector = Command::create("Inspector", nullptr);
+    auto cmd_inspector = Command::create(_("Inspector"), nullptr);
     cmd_inspector->set_checkable(true);
     cmd_inspector->set_checked(Widget::debug_show_inspector);
     // Weak: this Command is stored on the window, so a shared capture is a cycle.
@@ -564,23 +577,24 @@ int main(int argc, char *argv[]) {
     cmd_inspector->set_shortcut("super+f12");
     win->add_command(cmd_inspector);
 
-    auto theme_menu = std::make_shared<Menu>("Theme");
-    theme_menu->add_action(make_theme("Material Light", ThemeStyle::Material, ColorScheme::Light))
-        .add_action(make_theme("Material Dark", ThemeStyle::Material, ColorScheme::Dark))
+    auto theme_menu = std::make_shared<Menu>(_("Theme"));
+    theme_menu
+        ->add_action(make_theme(_("Material Light"), ThemeStyle::Material, ColorScheme::Light))
+        .add_action(make_theme(_("Material Dark"), ThemeStyle::Material, ColorScheme::Dark))
         .add_separator()
-        .add_action(make_theme("GNOME Light", ThemeStyle::GNOME, ColorScheme::Light))
-        .add_action(make_theme("GNOME Dark", ThemeStyle::GNOME, ColorScheme::Dark))
+        .add_action(make_theme(_("GNOME Light"), ThemeStyle::GNOME, ColorScheme::Light))
+        .add_action(make_theme(_("GNOME Dark"), ThemeStyle::GNOME, ColorScheme::Dark))
         .add_separator()
-        .add_action(make_theme("Plasma Light", ThemeStyle::Plasma6, ColorScheme::Light))
-        .add_action(make_theme("Plasma Dark", ThemeStyle::Plasma6, ColorScheme::Dark))
+        .add_action(make_theme(_("Plasma Light"), ThemeStyle::Plasma6, ColorScheme::Light))
+        .add_action(make_theme(_("Plasma Dark"), ThemeStyle::Plasma6, ColorScheme::Dark))
         .add_separator()
-        .add_action(make_theme("Windows 11 Light", ThemeStyle::Win11, ColorScheme::Light))
-        .add_action(make_theme("Windows 11 Dark", ThemeStyle::Win11, ColorScheme::Dark))
+        .add_action(make_theme(_("Windows 11 Light"), ThemeStyle::Win11, ColorScheme::Light))
+        .add_action(make_theme(_("Windows 11 Dark"), ThemeStyle::Win11, ColorScheme::Dark))
         .add_separator()
-        .add_action(make_theme("macOS Light", ThemeStyle::MacOS, ColorScheme::Light))
-        .add_action(make_theme("macOS Dark", ThemeStyle::MacOS, ColorScheme::Dark))
+        .add_action(make_theme(_("macOS Light"), ThemeStyle::MacOS, ColorScheme::Light))
+        .add_action(make_theme(_("macOS Dark"), ThemeStyle::MacOS, ColorScheme::Dark))
         .add_separator()
-        .add_action(make_theme("Windows 95", ThemeStyle::Win95, ColorScheme::Light));
+        .add_action(make_theme(_("Windows 95"), ThemeStyle::Win95, ColorScheme::Light));
 
     // The window opened with ThemeFactory::create(detect_system_style()), whose
     // scheme argument defaults to Light -- so that is the item that starts checked.
@@ -606,20 +620,20 @@ int main(int argc, char *argv[]) {
     // dock lists do not, so reaching for those leaves the menus alone.
     auto command_source = std::make_shared<FocusCommandSource>(*win);
 
-    auto cmd_quit = Command::create("&Quit", [] { Application::instance().quit(); });
+    auto cmd_quit = Command::create(_("&Quit"), [] { Application::instance().quit(); });
     cmd_quit->set_icon(XDG::IconActions::applicationExit);
 
-    auto file_menu = std::make_shared<Menu>("&File");
+    auto file_menu = std::make_shared<Menu>(_("&File"));
     file_menu
         ->add_action(make_icon_action(
-            "&New", XDG::IconActions::documentNew,
+            _("&New"), XDG::IconActions::documentNew,
             [center_ref] {
                 auto center_ptr = center_ref.lock();
                 if (!center_ptr) {
                     return;
                 }
                 auto index = static_cast<int>(center_ptr->get_tab_count());
-                center_ptr->add_tab("untitled", ui::text_edit().highlight_current_line().w);
+                center_ptr->add_tab(_("untitled"), ui::text_edit().highlight_current_line().w);
                 center_ptr->set_current(index);
             }))
         .add_separator()
@@ -634,41 +648,41 @@ int main(int argc, char *argv[]) {
     // Edit and View have no static items at all: each is nothing but its slice,
     // so it disappears from the menubar entirely when the active tab has nothing
     // of that kind to contribute. Text tabs show Edit, image tabs show View.
-    auto edit_menu = std::make_shared<Menu>("&Edit");
+    auto edit_menu = std::make_shared<Menu>(_("&Edit"));
     auto edit_anchor = CommandAnchor{*command_source, *edit_menu, 0, "edit"};
 
-    auto view_menu = std::make_shared<Menu>("&View");
+    auto view_menu = std::make_shared<Menu>(_("&View"));
     auto view_anchor = CommandAnchor{*command_source, *view_menu, 0, "view"};
 
     // Everything that used to live on the tab bar's own drop-down button, in one
     // place. Two near-identical menus was how the Plugins entry ended up on one
     // and not the other.
-    auto settings_menu = std::make_shared<Menu>("&Settings");
+    auto settings_menu = std::make_shared<Menu>(_("&Settings"));
     settings_menu->add_action(cmd_vertical_tabs)
         .add_action(cmd_toggle_docks)
         .add_action(cmd_inspector)
         .add_separator()
-        .add_submenu("Theme", theme_menu);
+        .add_submenu(_("Theme"), theme_menu);
 
     // Help: one always-present About, preceded by whatever the active tab has to
     // say about itself -- "Image Information" for a picture, "Document
     // Information" for a text file, nothing at all for the Welcome tab.
-    auto help_menu = std::make_shared<Menu>("&Help");
+    auto help_menu = std::make_shared<Menu>(_("&Help"));
     help_menu->add_action(
-        make_icon_action("&About", XDG::IconActions::helpAbout, [weak_win = std::weak_ptr(win)] {
+        make_icon_action(_("&About"), XDG::IconActions::helpAbout, [weak_win = std::weak_ptr(win)] {
             auto win_ptr = weak_win.lock();
             if (!win_ptr) {
                 return;
             }
             MessageBox(win_ptr.get())
-                .title("About Dock Demo")
+                .title(_("About Dock Demo"))
                 .icon(MessageBoxIcon::Information)
                 .markdown()
-                .message("## Dock Demo\n\n"
-                         "A demo of **svision3** docking, tabs, and menus that follow "
-                         "the active tab.\n\n"
-                         "The Edit, View and Help menus are filled from whichever "
-                         "widget is in the front tab, through its own command list.")
+                .message(_("## Dock Demo\n\n"
+                           "A demo of **svision3** docking, tabs, and menus that follow "
+                           "the active tab.\n\n"
+                           "The Edit, View and Help menus are filled from whichever "
+                           "widget is in the front tab, through its own command list."))
                 .show();
         }));
     auto help_anchor =
@@ -685,7 +699,7 @@ int main(int argc, char *argv[]) {
     // then a separator, then one static button that no refresh ever disturbs.
     auto main_toolbar = std::make_shared<Toolbar>();
     main_toolbar->add_command(
-        make_icon_action("Close Others", XDG::IconActions::windowClose, [center_ref] {
+        make_icon_action(_("Close Others"), XDG::IconActions::windowClose, [center_ref] {
             auto center_ptr = center_ref.lock();
             if (!center_ptr) {
                 return;
@@ -730,7 +744,7 @@ int main(int argc, char *argv[]) {
     };
 
     // "&Menu": the mnemonic is what makes Alt+M drop it down.
-    auto menu_button = ui::button("&Menu")
+    auto menu_button = ui::button(_("&Menu"))
                            .focusable(false)
                            .background_color(Color::from_rgb(0x41cd52))
                            .menu(mirror_menu)
@@ -742,7 +756,7 @@ int main(int argc, char *argv[]) {
     // shortcut scan, because a hidden menubar is skipped by the widget-tree
     // dispatch -- the one command that can bring it back must not live where
     // hiding it takes it away.
-    auto cmd_show_menubar = Command::create("Show Menu and &Toolbar", nullptr);
+    auto cmd_show_menubar = Command::create(_("Show Menu and &Toolbar"), nullptr);
     cmd_show_menubar->set_shortcut("ctrl+alt+m");
     cmd_show_menubar->set_checkable(true);
     cmd_show_menubar->set_checked(true);
@@ -789,7 +803,7 @@ int main(int argc, char *argv[]) {
     // registered, so the same instance goes back in when it is switched on again.
     settings_menu->add_separator()
         .add_action(cmd_show_menubar)
-        .add_submenu("Plugins", plugins.make_menu());
+        .add_submenu(_("Plugins"), plugins.make_menu());
 
     win->set_root(ui::vbox()
                       .margins(ui::no_margins())

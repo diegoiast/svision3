@@ -12,6 +12,9 @@
 // implementation slots in without touching this file.
 
 #include "declarative_charts.hpp"
+#include "demo_translations.hpp"
+#include "i18n/catalog.hpp"
+#include "i18n/translate.hpp"
 #include "process_info.hpp"
 
 #include "svision3/application.hpp"
@@ -36,6 +39,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <deque>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -113,7 +117,7 @@ class CoreSparkline : public svision3::Widget, public svision3::Fluent<CoreSpark
         painter.draw_rounded_rect(r, palette.border, 6.0f, 1.0f);
 
         auto const label_size = 15.0f;
-        auto label = fmt::format("CPU {}", core_index_);
+        auto label = fmt::format(fmt::runtime(_("CPU {}")), core_index_);
         auto fm = painter.font_metrics(label_size);
         painter.draw_text(label, {r.x + 10, r.y + 8 + fm.ascent}, palette.text, label_size);
 
@@ -163,6 +167,10 @@ class CoreSparkline : public svision3::Widget, public svision3::Fluent<CoreSpark
 
 } // namespace
 
+namespace demo_i18n {
+auto register_local_cataglog() -> void;
+};
+
 int main(int argc, char *argv[]) {
     auto screenshot_path = std::string{};
     for (auto i = 1; i < argc; i++) {
@@ -176,10 +184,12 @@ int main(int argc, char *argv[]) {
         svision3::ThemeFactory::create(svision3::ThemeStyle::MacOS, svision3::ColorScheme::Light));
 
     auto app = svision3::Application{};
-    auto window = app.create_window("Task Manager", {820, 520});
+    demo_i18n::register_local_cataglog();
+
+    auto window = app.create_window(_("Task Manager"), {820, 520});
 
     auto cpu_chart = ui::area_chart();
-    cpu_chart->set_title("CPU Usage");
+    cpu_chart->set_title(_("CPU Usage"));
     cpu_chart->set_y_unit_suffix("%");
     cpu_chart->set_y_range(0.0f, 100.0f);
     cpu_chart->set_show_legend(false);
@@ -189,15 +199,15 @@ int main(int argc, char *argv[]) {
     auto total_gb = static_cast<float>(total_bytes) / (1024.0f * 1024.0f * 1024.0f);
 
     auto mem_chart = ui::area_chart();
-    mem_chart->set_title("Memory Usage");
-    mem_chart->set_y_unit_suffix(" GB");
+    mem_chart->set_title(_("Memory Usage"));
+    mem_chart->set_y_unit_suffix(_(" GB"));
     mem_chart->set_y_range(0.0f, total_gb);
     mem_chart->set_show_legend(false);
     auto mem_chart_ptr = mem_chart.get();
 
     auto network_chart = ui::area_chart();
-    network_chart->set_title("Network Throughput");
-    network_chart->set_y_unit_suffix(" Mbps");
+    network_chart->set_title(_("Network Throughput"));
+    network_chart->set_y_unit_suffix(_(" Mbps"));
     network_chart->set_show_legend(false);
     auto network_chart_ptr = network_chart.get();
 
@@ -233,8 +243,8 @@ int main(int argc, char *argv[]) {
     // showing a scrollbar even when everything already fits on screen.
     auto cores_view = std::move(cores_grid);
 
-    auto process_model = std::make_shared<svision3::StringTableModel>(
-        std::vector<std::string>{"PID", "Name", "CPU %", "Memory (MB)", "Threads", "State"});
+    auto process_model = std::make_shared<svision3::StringTableModel>(std::vector<std::string>{
+        _("PID"), _("Name"), _("CPU %"), _("Memory (MB)"), _("Threads"), _("State")});
     auto process_table = ui::table_view(process_model);
     process_table->set_alternating_row_colors(true);
 
@@ -266,21 +276,21 @@ int main(int argc, char *argv[]) {
             auto const &pid_text = process_model->cell_text(model_row, 0);
             auto pid = std::atoi(pid_text.c_str());
 
-            auto signal_menu = std::make_shared<svision3::Menu>("Send Signal");
+            auto signal_menu = std::make_shared<svision3::Menu>(_("Send Signal"));
             for (auto const &sig : process_info::available_signals()) {
                 signal_menu->add_action(
                     sig.name, [pid, value = sig.value] { process_info::send_signal(pid, value); });
             }
 
             auto items = std::vector<svision3::MenuItem>{};
-            items.push_back(svision3::MenuItem::submenu_item("Send Signal", signal_menu));
+            items.push_back(svision3::MenuItem::submenu_item(_("Send Signal"), signal_menu));
             items.push_back(svision3::MenuItem::sep());
-            items.push_back(svision3::MenuItem::action("Goto Exe", [] {
+            items.push_back(svision3::MenuItem::action(_("Goto Exe"), [] {
                 // TODO: reveal process_info::get_process_detail(pid).exe_path in
                 // the platform's file manager (xdg-open/explorer /select).
             }));
             items.push_back(svision3::MenuItem::sep());
-            items.push_back(svision3::MenuItem::action("Copy Details", [pid] {
+            items.push_back(svision3::MenuItem::action(_("Copy Details"), [pid] {
                 auto text = process_info::format_tooltip(process_info::get_process_detail(pid));
                 svision3::Clipboard::set_text(text);
             }));
@@ -293,7 +303,7 @@ int main(int argc, char *argv[]) {
             process_context_menu->show(window.get(), window_pos);
         });
 
-    auto process_filter_input = ui::line_input("Filter by name...");
+    auto process_filter_input = ui::line_input(_("Filter by name..."));
     auto *process_filter_input_ptr = process_filter_input.get();
 
     auto processes_tab =
@@ -303,20 +313,20 @@ int main(int argc, char *argv[]) {
                     .orientation(svision3::TabOrientation::WestVertical)
                     .tabs_closable(false)
                     .tabs_movable(false)
-                    .add_tab("CPU", std::move(cpu_chart))
-                    .add_tab("CPU Cores", std::move(cores_view))
-                    .add_tab("Memory", std::move(mem_chart))
-                    .add_tab("Network", std::move(network_chart))
-                    .add_tab("Processes", std::move(processes_tab));
+                    .add_tab(_("CPU"), std::move(cpu_chart))
+                    .add_tab(_("CPU Cores"), std::move(cores_view))
+                    .add_tab(_("Memory"), std::move(mem_chart))
+                    .add_tab(_("Network"), std::move(network_chart))
+                    .add_tab(_("Processes"), std::move(processes_tab));
     window->set_root(std::move(tabs));
 
     static auto cpu_series =
-        SlidingChart{cpu_chart_ptr, window, "CPU", svision3::Color::rgb(0.20f, 0.55f, 0.90f),
+        SlidingChart{cpu_chart_ptr, window, _("CPU"), svision3::Color::rgb(0.20f, 0.55f, 0.90f),
                      svision3::Color::rgba(0.20f, 0.55f, 0.90f, 0.25f)};
     static auto mem_series =
-        SlidingChart{mem_chart_ptr, window, "Memory", svision3::Color::rgb(0.60f, 0.30f, 0.85f),
+        SlidingChart{mem_chart_ptr, window, _("Memory"), svision3::Color::rgb(0.60f, 0.30f, 0.85f),
                      svision3::Color::rgba(0.60f, 0.30f, 0.85f, 0.25f)};
-    static auto network_series = SlidingChart{network_chart_ptr, window, "Network",
+    static auto network_series = SlidingChart{network_chart_ptr, window, _("Network"),
                                               svision3::Color::rgb(0.20f, 0.75f, 0.35f),
                                               svision3::Color::rgba(0.20f, 0.75f, 0.35f, 0.25f)};
 
@@ -401,8 +411,9 @@ int main(int argc, char *argv[]) {
                 std::string(r.state),
             });
         }
-        process_model->set_data({"PID", "Name", "CPU %", "Memory (MB)", "Threads", "State"},
-                                std::move(table_rows));
+        process_model->set_data(
+            {_("PID"), _("Name"), _("CPU %"), _("Memory (MB)"), _("Threads"), _("State")},
+            std::move(table_rows));
     };
 
     process_filter_input_ptr->on_change = [&process_filter, &latest_process_rows,
@@ -432,7 +443,7 @@ int main(int argc, char *argv[]) {
     };
 
     auto tray_actions = std::vector<svision3::Command::Ptr>{};
-    auto quit_cmd = svision3::Command::create("Quit", [&app] { app.quit(); });
+    auto quit_cmd = svision3::Command::create(_("Quit"), [&app] { app.quit(); });
     quit_cmd->set_icon("application-exit");
     tray_actions.push_back(std::move(quit_cmd));
 
@@ -441,7 +452,7 @@ int main(int argc, char *argv[]) {
     auto tray = svision3::TrayIcon::builder()
                     .icon(app.load_icon("utilities-system-monitor", 22, ""))
                     .icon_name("utilities-system-monitor")
-                    .tooltip("Task Manager")
+                    .tooltip(_("Task Manager"))
                     .id("svision3-task-manager")
                     .owner_window(window)
                     .actions(std::move(tray_actions))

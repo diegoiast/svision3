@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "**This window exists only to keep the app running.**\n\n"
+msgstr "**Cette fenêtre ne sert qu'à maintenir l'application en cours d'exécution.**\n\n"
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Cut"
+msgstr "Couper"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Paste"
+msgstr "Coller"
+
+msgid "Quit"
+msgstr "Quitter"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Tray Demo"
+msgstr "Démo de la zone de notification"
+
+msgid "Tray menu: **{}** clicked"
+msgstr "Menu de la zone de notification : **{}** cliqué"
+
+msgid "svision3 tray demo"
+msgstr "démo de zone de notification svision3"

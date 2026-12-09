@@ -145,6 +145,7 @@ set(SVISION3_SOURCES
     src/svision3/charts/pie_chart.cpp
     src/svision3/charts/scatter_plot.cpp
     src/svision3/charts/stacked_bar_chart.cpp
+    src/i18n/translate.cpp
 )
 
 if(SVISION3_WITH_CAIRO)
@@ -531,19 +532,20 @@ if(SVISION3_BUILD_DEMOS)
         # and Windows exist today, so macOS gets the empty stub until someone
         # writes a process_info_macos.cpp.
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-            set(TASK_MANAGER_PROCESS_INFO_SRC demo/process_info_linux.cpp)
+            set(TASK_MANAGER_PROCESS_INFO_SRC demo/task_manager/process_info_linux.cpp)
         elseif(WIN32)
-            set(TASK_MANAGER_PROCESS_INFO_SRC demo/process_info_win32.cpp)
+            set(TASK_MANAGER_PROCESS_INFO_SRC demo/task_manager/process_info_win32.cpp)
         else()
-            set(TASK_MANAGER_PROCESS_INFO_SRC demo/process_info_stub.cpp)
+            set(TASK_MANAGER_PROCESS_INFO_SRC demo/task_manager/process_info_stub.cpp)
         endif()
 
-        add_executable(task_manager demo/task_manager.cpp ${TASK_MANAGER_PROCESS_INFO_SRC})
+        add_executable(task_manager demo/task_manager/task_manager.cpp ${TASK_MANAGER_PROCESS_INFO_SRC})
         set_target_properties(task_manager PROPERTIES WIN32_EXECUTABLE ON)
         if(WIN32)
             set_target_properties(task_manager PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")
         endif()
         target_link_libraries(task_manager PRIVATE svision3 lfreist-hwinfo::hwinfo)
+        target_include_directories(task_manager PRIVATE demo/common)
         if(WIN32)
             # process_info_win32.cpp: psapi = GetProcessMemoryInfo,
             # iphlpapi = GetIfTable2, advapi32 = the token/SID lookup behind
@@ -555,25 +557,28 @@ if(SVISION3_BUILD_DEMOS)
         endif()
     endif()
 
-    add_executable(demo demo/demo1.cpp)
+    add_executable(demo demo/demo1/demo1.cpp)
     set_target_properties(demo PROPERTIES WIN32_EXECUTABLE ON)
     if(WIN32)
         set_target_properties(demo PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")
     endif()
     target_link_libraries(demo PRIVATE svision3)
+    target_include_directories(demo PRIVATE demo/common)
 
-    add_executable(demo_declarative demo/demo_declarative.cpp)
+    add_executable(demo_declarative demo/demo_declarative/demo_declarative.cpp)
     set_target_properties(demo_declarative PROPERTIES WIN32_EXECUTABLE ON)
     if(WIN32)
         set_target_properties(demo_declarative PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")
     endif()
+    target_include_directories(demo_declarative PRIVATE demo/common)
     target_link_libraries(demo_declarative PRIVATE svision3)
 
-    add_executable(stock_viewer demo/stock_viewer.cpp)
+    add_executable(stock_viewer demo/stock_viewer/stock_viewer.cpp)
     set_target_properties(stock_viewer PROPERTIES WIN32_EXECUTABLE ON)
     if(WIN32)
         set_target_properties(stock_viewer PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")
     endif()
+    target_include_directories(stock_viewer PRIVATE demo/common)
     target_link_libraries(stock_viewer PRIVATE svision3)
 
     if(NOT MSVC)
@@ -584,12 +589,13 @@ if(SVISION3_BUILD_DEMOS)
         target_link_options(demo_declarative PRIVATE -Wl,--gc-sections)
         target_link_options(stock_viewer PRIVATE -Wl,--gc-sections)
     endif()
-    add_executable(demo_dock demo/demo_dock.cpp)
+    add_executable(demo_dock demo/demo_dock/demo_dock.cpp)
     set_target_properties(demo_dock PROPERTIES WIN32_EXECUTABLE ON)
     if(WIN32)
         set_target_properties(demo_dock PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")
     endif()
     target_link_libraries(demo_dock PRIVATE svision3)
+    target_include_directories(demo_dock PRIVATE demo/common)
 
     # Scratch tool for the documentation site: renders each widget offscreen
     # (dummy platform + Cairo image surface, no display needed) to a PNG.
@@ -597,6 +603,7 @@ if(SVISION3_BUILD_DEMOS)
     add_executable(widget_screenshot tools/widget_screenshot.cpp)
     target_include_directories(widget_screenshot PRIVATE src)
     target_link_libraries(widget_screenshot PRIVATE svision3)
+
 endif()
 
 # ── nfd (Native File Dialog) ──────────────────────────────────────────────────
@@ -639,12 +646,13 @@ endif()
 target_sources(svision3 PRIVATE $<TARGET_OBJECTS:nfd>)
 
 if(SVISION3_BUILD_DEMOS)
-    add_executable(sqlite_viewer demo/sqlite_viewer.cpp)
+    add_executable(sqlite_viewer demo/sqlite_viewer/sqlite_viewer.cpp)
     set_target_properties(sqlite_viewer PROPERTIES WIN32_EXECUTABLE ON)
     if(WIN32)
         set_target_properties(sqlite_viewer PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")
     endif()
     target_link_libraries(sqlite_viewer PRIVATE svision3)
+    target_include_directories(sqlite_viewer PRIVATE demo/common)
 
     add_executable(json_ui_viewer tools/json_ui_viewer.cpp)
     target_link_libraries(json_ui_viewer PRIVATE svision3)
@@ -653,7 +661,7 @@ if(SVISION3_BUILD_DEMOS)
     # Linux and Windows, no-op stub on macOS -- see
     # include/svision3/tray_icon.hpp), and this demo already handles a nullptr
     # result gracefully.
-    add_executable(demo_tray demo/demo_tray.cpp)
+    add_executable(demo_tray demo/demo_tray/demo_tray.cpp)
     set_target_properties(demo_tray PROPERTIES WIN32_EXECUTABLE ON)
     if(WIN32)
         set_target_properties(demo_tray PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup")

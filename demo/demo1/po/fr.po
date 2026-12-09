@@ -1,0 +1,410 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: svision3\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "## SVision3\n\n"
+msgstr "## SVision3\n\n"
+
+msgid "&Dark"
+msgstr "&Sombre"
+
+msgid "&Edit"
+msgstr "&Édition"
+
+msgid "&File"
+msgstr "&Fichier"
+
+msgid "&Help"
+msgstr "&Aide"
+
+msgid "&Light"
+msgstr "&Clair"
+
+msgid "&Open"
+msgstr "&Ouvrir"
+
+msgid "&Quit"
+msgstr "&Quitter"
+
+msgid "&Username:"
+msgstr "&Nom d'utilisateur :"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "About Demo"
+msgstr "À propos de la démo"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Archive"
+msgstr "Archive"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Auto &repeat"
+msgstr "Répétition &auto"
+
+msgid "Auto repeat button, every _second_"
+msgstr "Bouton à répétition automatique, toutes les _secondes_"
+
+msgid "Browser"
+msgstr "Navigateur"
+
+msgid "Calculator"
+msgstr "Calculatrice"
+
+msgid "Choose Directory"
+msgstr "Choisir un dossier"
+
+msgid "Choose Directory..."
+msgstr "Choisir un dossier..."
+
+msgid "Choose a directory"
+msgstr "Choisir un dossier"
+
+msgid "Close the application"
+msgstr "Fermer l'application"
+
+msgid "Close the application (Cmd+Q)"
+msgstr "Fermer l'application (Cmd+Q)"
+
+msgid "Computer"
+msgstr "Ordinateur"
+
+msgid "Connecting..."
+msgstr "Connexion..."
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Count: 0"
+msgstr "Compteur : 0"
+
+msgid "Count: {}"
+msgstr "Compteur : {}"
+
+msgid "Cut"
+msgstr "Couper"
+
+msgid "Dark color scheme (Alt+D)"
+msgstr "Thème sombre (Alt+D)"
+
+msgid "Delay (ms):"
+msgstr "Délai (ms) :"
+
+msgid "Demo"
+msgstr "Démo"
+
+msgid "Disabled"
+msgstr "Désactivé"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "East Tab {} Content"
+msgstr "Contenu de l'onglet est {}"
+
+msgid "East {}"
+msgstr "Est {}"
+
+msgid "Editor"
+msgstr "Éditeur"
+
+msgid "Email address (Visual)"
+msgstr "Adresse e-mail (visuelle)"
+
+msgid "Empty"
+msgstr "Vide"
+
+msgid "Enable &notifications"
+msgstr "Activer les &notifications"
+
+msgid "Enter username"
+msgstr "Saisir un nom d'utilisateur"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "Executable"
+msgstr "Exécutable"
+
+msgid "Exit"
+msgstr "Quitter"
+
+msgid "Export Window to JSON"
+msgstr "Exporter la fenêtre en JSON"
+
+msgid "Export to JSON"
+msgstr "Exporter en JSON"
+
+msgid "Filter songs..."
+msgstr "Filtrer les chansons..."
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Game"
+msgstr "Jeu"
+
+msgid "Grid"
+msgstr "Grille"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "Harddisk"
+msgstr "Disque dur"
+
+msgid "Icon Size:"
+msgstr "Taille des icônes :"
+
+msgid "Image"
+msgstr "Image"
+
+msgid "Increase count"
+msgstr "Augmenter le compteur"
+
+msgid "Increase the counter"
+msgstr "Augmenter le compteur"
+
+msgid "Info"
+msgstr "Information"
+
+msgid "Inputs"
+msgstr "Entrées"
+
+msgid "Invalid"
+msgstr "Invalide"
+
+msgid "Keyboard"
+msgstr "Clavier"
+
+msgid "Light Theme"
+msgstr "Thème clair"
+
+msgid "Light color scheme (Alt+L)"
+msgstr "Thème clair (Alt+L)"
+
+msgid "Load Image"
+msgstr "Charger une image"
+
+msgid "Load Image..."
+msgstr "Charger une image..."
+
+msgid "Main"
+msgstr "Principal"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Mouse"
+msgstr "Souris"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "Numbers only (Blocking)"
+msgstr "Chiffres uniquement (bloquant)"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open Document"
+msgstr "Ouvrir un document"
+
+msgid "Open File"
+msgstr "Ouvrir un fichier"
+
+msgid "Open Image"
+msgstr "Ouvrir une image"
+
+msgid "Open a text file (F3)"
+msgstr "Ouvrir un fichier texte (F3)"
+
+msgid "Open file"
+msgstr "Ouvrir un fichier"
+
+msgid "Open..."
+msgstr "Ouvrir..."
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "Password input"
+msgstr "Saisie de mot de passe"
+
+msgid "Paste"
+msgstr "Coller"
+
+msgid "Platform: {} | Painter: {}"
+msgstr "Plateforme : {} | Moteur : {}"
+
+msgid "Platform: {} | Painter: {} | DPI scale: {:.3f}"
+msgstr "Plateforme : {} | Moteur : {} | Échelle DPI : {:.3f}"
+
+msgid "Press F4"
+msgstr "Appuyez sur F4"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "Processing"
+msgstr "Traitement"
+
+msgid "Question"
+msgstr "Question"
+
+msgid "Read-only input"
+msgstr "Saisie en lecture seule"
+
+msgid "Ready"
+msgstr "Prêt"
+
+msgid "Recent &Files"
+msgstr "Fichiers &récents"
+
+msgid "Redo"
+msgstr "Rétablir"
+
+msgid "Regular input"
+msgstr "Saisie normale"
+
+msgid "Removable"
+msgstr "Amovible"
+
+msgid "Save As..."
+msgstr "Enregistrer sous..."
+
+msgid "Save File"
+msgstr "Enregistrer le fichier"
+
+msgid "Save the file (Ctrl+S)"
+msgstr "Enregistrer le fichier (Ctrl+S)"
+
+msgid "Scale Icons"
+msgstr "Mettre les icônes à l'échelle"
+
+msgid "Scanning"
+msgstr "Analyse"
+
+msgid "Scroll: 50"
+msgstr "Défilement : 50"
+
+msgid "Scroll: {:.0f}"
+msgstr "Défilement : {:.0f}"
+
+msgid "Select a theme style"
+msgstr "Sélectionner un style de thème"
+
+msgid "Show Debug Frames"
+msgstr "Afficher les cadres de débogage"
+
+msgid "Show Header"
+msgstr "Afficher l'en-tête"
+
+msgid "Show Performance Stats"
+msgstr "Afficher les statistiques de performance"
+
+msgid "Show Widget Inspector"
+msgstr "Afficher l'inspecteur de widgets"
+
+msgid "Simulated delay per item (ms)"
+msgstr "Délai simulé par élément (ms)"
+
+msgid "Song"
+msgstr "Chanson"
+
+msgid "Songs"
+msgstr "Chansons"
+
+msgid "South Tab {} Content"
+msgstr "Contenu de l'onglet sud {}"
+
+msgid "South {}"
+msgstr "Sud {}"
+
+msgid "System"
+msgstr "Système"
+
+msgid "Table"
+msgstr "Tableau"
+
+msgid "Tabs"
+msgstr "Onglets"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "This checkbox cycles through three states (Alt+S)"
+msgstr "Cette case à cocher alterne entre trois états (Alt+S)"
+
+msgid "This command is disabled"
+msgstr "Cette commande est désactivée"
+
+msgid "This text cannot be edited"
+msgstr "Ce texte ne peut pas être modifié"
+
+msgid "Toast"
+msgstr "Notification"
+
+msgid "Toast #{}"
+msgstr "Notification n° {}"
+
+msgid "Toggle desktop notifications (Alt+N)"
+msgstr "Activer/désactiver les notifications de bureau (Alt+N)"
+
+msgid "Toggle me"
+msgstr "Basculer"
+
+msgid "Tree"
+msgstr "Arborescence"
+
+msgid "Tri-&state option"
+msgstr "Option à &trois états"
+
+msgid "Trigger the OK action"
+msgstr "Déclencher l'action OK"
+
+msgid "Type to filter the song list"
+msgstr "Saisissez pour filtrer la liste des chansons"
+
+msgid "Undo"
+msgstr "Annuler"
+
+msgid "Use GitHub CSS"
+msgstr "Utiliser le CSS GitHub"
+
+msgid "Use native dialogs"
+msgstr "Utiliser les boîtes de dialogue natives"
+
+msgid "Valid"
+msgstr "Valide"
+
+msgid "Video"
+msgstr "Vidéo"
+
+msgid "Warning"
+msgstr "Avertissement"
+
+msgid "West Tab {} Content"
+msgstr "Contenu de l'onglet ouest {}"
+
+msgid "West {}"
+msgstr "Ouest {}"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "{}px"
+msgstr "{}px"

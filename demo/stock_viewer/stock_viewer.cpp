@@ -1,9 +1,13 @@
 #include "declarative_charts.hpp"
+#include "demo_translations.hpp"
+#include "i18n/catalog.hpp"
+#include "i18n/translate.hpp"
 #include "svision3/application.hpp"
 #include "svision3/net/http.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/theme_factory.hpp"
 
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
@@ -12,6 +16,7 @@
 #include <chrono>
 #include <cstdint>
 #include <ctime>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -104,69 +109,75 @@ static const auto time_ranges = std::vector<TimeRange>{
 
 static auto current_range = 3; // default: 1Y
 
+namespace demo_i18n {
+auto register_local_cataglog() -> void;
+};
+
 int main() {
     spdlog::set_level(spdlog::level::debug);
 
     svision3::Theme::set_current(svision3::ThemeFactory::create(current_style, current_scheme));
 
     auto app = svision3::Application{};
-    auto window = app.create_window("Stock Viewer", {960, 640});
+    demo_i18n::register_local_cataglog();
+
+    auto window = app.create_window(_("Stock Viewer"), {960, 640});
 
     // -- Charts, built up front so we can wire their raw pointers into the
     // async fetch/reload closures before moving each Element into the tab widget --
     auto price_chart = ui::line_chart();
-    price_chart->set_title("Stock Price");
-    price_chart->set_y_label("Price (USD)");
-    price_chart->set_x_label("Trading Day");
+    price_chart->set_title(_("Stock Price"));
+    price_chart->set_y_label(_("Price (USD)"));
+    price_chart->set_x_label(_("Trading Day"));
     auto price_chart_ptr = price_chart.get();
 
     auto volume_chart = ui::bar_chart();
-    volume_chart->set_title("Trading Volume");
-    volume_chart->set_y_label("Volume");
-    volume_chart->set_x_label("Trading Day");
+    volume_chart->set_title(_("Trading Volume"));
+    volume_chart->set_y_label(_("Volume"));
+    volume_chart->set_x_label(_("Trading Day"));
     auto volume_chart_ptr = volume_chart.get();
 
     auto candle_chart = ui::candlestick_chart();
-    candle_chart->set_title("Candlestick (OHLC)");
-    candle_chart->set_y_label("Price (USD)");
-    candle_chart->set_x_label("Trading Day");
+    candle_chart->set_title(_("Candlestick (OHLC)"));
+    candle_chart->set_y_label(_("Price (USD)"));
+    candle_chart->set_x_label(_("Trading Day"));
     auto candle_chart_ptr = candle_chart.get();
 
     auto returns_chart = ui::area_chart();
-    returns_chart->set_title("Normalized Returns");
-    returns_chart->set_y_label("Return (%)");
-    returns_chart->set_x_label("Trading Day");
+    returns_chart->set_title(_("Normalized Returns"));
+    returns_chart->set_y_label(_("Return (%)"));
+    returns_chart->set_x_label(_("Trading Day"));
     auto returns_chart_ptr = returns_chart.get();
 
     auto pie_chart = ui::pie_chart();
-    pie_chart->set_title("Portfolio Allocation");
+    pie_chart->set_title(_("Portfolio Allocation"));
     pie_chart->set_donut(true);
     auto pie_chart_ptr = pie_chart.get();
 
     auto scatter = ui::scatter_plot();
-    scatter->set_title("Daily Return Correlation");
+    scatter->set_title(_("Daily Return Correlation"));
     auto scatter_ptr = scatter.get();
 
     auto histogram = ui::histogram();
-    histogram->set_title("Daily Return Distribution");
-    histogram->set_x_label("Daily Return (%)");
-    histogram->set_y_label("Frequency");
+    histogram->set_title(_("Daily Return Distribution"));
+    histogram->set_x_label(_("Daily Return (%)"));
+    histogram->set_y_label(_("Frequency"));
     histogram->set_bin_count(25);
     auto histogram_ptr = histogram.get();
 
     auto stacked_vol = ui::stacked_bar_chart();
-    stacked_vol->set_title("Stacked Volume");
-    stacked_vol->set_y_label("Volume");
-    stacked_vol->set_x_label("Trading Day");
+    stacked_vol->set_title(_("Stacked Volume"));
+    stacked_vol->set_y_label(_("Volume"));
+    stacked_vol->set_x_label(_("Trading Day"));
     auto stacked_vol_ptr = stacked_vol.get();
 
-    auto status = ui::label("Enter a ticker symbol and click Add").shrinkable(true);
+    auto status = ui::label(_("Enter a ticker symbol and click Add")).shrinkable(true);
     auto status_ptr = status.get();
 
     auto progress = ui::progress_bar(0.5f).visible(false);
     auto progress_ptr = progress.get();
 
-    auto ticker_input = ui::line_input("Ticker (e.g. AAPL)");
+    auto ticker_input = ui::line_input(_("Ticker (e.g. AAPL)"));
     auto ticker_input_ptr = ticker_input.get();
 
     auto range_btns = std::vector<svision3::Button *>{};
@@ -194,7 +205,7 @@ int main() {
             progress_ptr->show();
         }
         if (status_ptr) {
-            status_ptr->set_text("Loading " + ticker + "...");
+            status_ptr->set_text(fmt::format(fmt::runtime(_("Loading {}...")), ticker));
         }
         if (window) {
             window->request_redraw();
@@ -217,9 +228,9 @@ int main() {
                 spdlog::error("HTTP error for {}: {} (status {})", ticker, resp.error,
                               resp.status_code);
                 if (status_ptr) {
-                    status_ptr->set_text(
-                        ticker + ": fetch failed (" +
-                        (resp.error.empty() ? std::to_string(resp.status_code) : resp.error) + ")");
+                    status_ptr->set_text(fmt::format(
+                        fmt::runtime(_("{}: fetch failed ({})")), ticker,
+                        resp.error.empty() ? std::to_string(resp.status_code) : resp.error));
                 }
                 if (window) {
                     window->request_redraw();
@@ -230,7 +241,8 @@ int main() {
             auto days = parse_yahoo_json(resp.body);
             if (days.empty()) {
                 if (status_ptr) {
-                    status_ptr->set_text(ticker + ": no data returned");
+                    status_ptr->set_text(
+                        fmt::format(fmt::runtime(_("{}: no data returned")), ticker));
                 }
                 if (window) {
                     window->request_redraw();
@@ -269,7 +281,7 @@ int main() {
                     auto up = days[i].close >= days[i].open;
                     bp.color = up ? svision3::Color::rgba(0.30f, 0.69f, 0.29f, 0.7f)
                                   : svision3::Color::rgba(0.91f, 0.30f, 0.24f, 0.7f);
-                    bp.detail = up ? "Close > Open (Up)" : "Close < Open (Down)";
+                    bp.detail = up ? _("Close > Open (Up)") : _("Close < Open (Down)");
                     vol_series.points.push_back(std::move(bp));
                 }
                 volume_chart_ptr->add_series(std::move(vol_series));
@@ -348,7 +360,7 @@ int main() {
                 auto n = std::min(r0.daily_returns.size(), r1.daily_returns.size());
                 if (n > 0) {
                     auto ss = svision3::ScatterSeries{};
-                    ss.name = r0.name + " vs " + r1.name;
+                    ss.name = fmt::format(fmt::runtime(_("{} vs {}")), r0.name, r1.name);
                     ss.color = svision3::Color::rgb(0.40f, 0.65f, 0.95f);
                     ss.point_radius = 3.5f;
                     for (auto i = size_t{0}; i < n; i++) {
@@ -358,8 +370,10 @@ int main() {
                         ss.points.push_back(std::move(sp));
                     }
                     scatter_ptr->add_series(std::move(ss));
-                    scatter_ptr->set_x_label(r0.name + " Daily Return (%)");
-                    scatter_ptr->set_y_label(r1.name + " Daily Return (%)");
+                    scatter_ptr->set_x_label(
+                        fmt::format(fmt::runtime(_("{} Daily Return (%)")), r0.name));
+                    scatter_ptr->set_y_label(
+                        fmt::format(fmt::runtime(_("{} Daily Return (%)")), r1.name));
                 }
             }
 
@@ -398,15 +412,14 @@ int main() {
             loaded_tickers.push_back(ticker);
 
             auto const &last = days.back();
-            char buf[128];
-            std::snprintf(buf, sizeof(buf),
-                          "%s | Open: %.2f | Close: %.2f | High: %.2f | Low: "
-                          "%.2f | Vol: %.0f",
-                          ticker.c_str(), static_cast<double>(last.open),
-                          static_cast<double>(last.close), static_cast<double>(last.high),
-                          static_cast<double>(last.low), static_cast<double>(last.volume));
+            auto status_text =
+                fmt::format(fmt::runtime(_("{} | Open: {:.2f} | Close: {:.2f} | High: {:.2f} | "
+                                           "Low: {:.2f} | Vol: {:.0f}")),
+                            ticker, static_cast<double>(last.open), static_cast<double>(last.close),
+                            static_cast<double>(last.high), static_cast<double>(last.low),
+                            static_cast<double>(last.volume));
             if (status_ptr) {
-                status_ptr->set_text(buf);
+                status_ptr->set_text(status_text);
             }
             if (window) {
                 window->request_redraw();
@@ -453,7 +466,7 @@ int main() {
     ticker_input->on_submit = [&fetch_ticker](std::string const &text, svision3::LineInput &) {
         fetch_ticker(text);
     };
-    auto add_btn = ui::button("Add").on_click(
+    auto add_btn = ui::button(_("Add")).on_click(
         [&fetch_ticker, ticker_input_ptr] { fetch_ticker(ticker_input_ptr->text()); });
 
     auto toolbar = ui::hbox().margins({8, 12, 8, 12}).spacing(8);
@@ -470,7 +483,7 @@ int main() {
         toolbar.add_child(std::move(btn));
     }
 
-    toolbar.add_child(ui::label("Theme:"));
+    toolbar.add_child(ui::label(_("Theme:")));
 
     auto style_names = std::vector<std::string>{};
     for (auto i = 0; i < svision3::theme_style_count; i++) {
@@ -486,19 +499,19 @@ int main() {
                            });
     toolbar.add_child(std::move(theme_combo));
 
-    auto quit_btn = ui::button("Quit").on_click([&app] { app.quit(); });
+    auto quit_btn = ui::button(_("Quit")).on_click([&app] { app.quit(); });
     toolbar.add_child(std::move(quit_btn));
 
     auto tabs = ui::tab_widget()
                     .tabs_closable(false)
-                    .add_tab("Price", std::move(price_chart))
-                    .add_tab("Volume", std::move(volume_chart))
-                    .add_tab("Candlestick", std::move(candle_chart))
-                    .add_tab("Returns", std::move(returns_chart))
-                    .add_tab("Allocation", std::move(pie_chart))
-                    .add_tab("Correlation", std::move(scatter))
-                    .add_tab("Distribution", std::move(histogram))
-                    .add_tab("Stacked Vol", std::move(stacked_vol));
+                    .add_tab(_("Price"), std::move(price_chart))
+                    .add_tab(_("Volume"), std::move(volume_chart))
+                    .add_tab(_("Candlestick"), std::move(candle_chart))
+                    .add_tab(_("Returns"), std::move(returns_chart))
+                    .add_tab(_("Allocation"), std::move(pie_chart))
+                    .add_tab(_("Correlation"), std::move(scatter))
+                    .add_tab(_("Distribution"), std::move(histogram))
+                    .add_tab(_("Stacked Vol"), std::move(stacked_vol));
 
     auto status_row = ui::hbox().margins({4, 12, 4, 12});
     status_row.add_child(std::move(status), 1);
