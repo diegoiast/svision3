@@ -689,3 +689,35 @@ TEST_CASE("TableView on_row_pressed can consume a press", "[tableview]") {
     tv.handle_mouse(press);
     REQUIRE(tv.selected_row() == size_t{0});
 }
+
+TEST_CASE("TableView::set_icon_size asks the model for that size and fits the rows",
+          "[tableview]") {
+    struct SizeRecordingModel : StringTableModel {
+        using StringTableModel::StringTableModel;
+        mutable int requested = 0;
+
+        Icon icon_at(size_t, size_t col, int size) const override {
+            if (col != 0) {
+                return nullptr;
+            }
+            requested = size;
+            auto data = std::make_shared<ImageData>();
+            data->width = size;
+            data->height = size;
+            data->pixels.assign(static_cast<size_t>(size) * size * 4, 0xFF);
+            return data;
+        }
+    };
+
+    auto m = std::make_shared<SizeRecordingModel>(std::vector<std::string>{"Name"},
+                                                  std::vector<std::vector<std::string>>{{"x"}});
+    auto tv = TableView{m};
+    REQUIRE(tv.icon_size() == 16);
+    tv.auto_fit_columns();
+    REQUIRE(m->requested == 16);
+
+    tv.set_icon_size(48);
+    tv.auto_fit_columns();
+    REQUIRE(m->requested == 48);
+    REQUIRE(tv.row_height() >= 48.0f);
+}

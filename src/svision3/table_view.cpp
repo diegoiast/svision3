@@ -277,10 +277,10 @@ void TableView::auto_fit_column(int col) {
             max_w = w;
         }
         // Column 0 paints an icon before its text (see paint(), which
-        // requests icon_at(row, 0, 16)); stop sampling once one is found,
+        // requests icon_at(row, 0, icon_size_)); stop sampling once one is found,
         // since every row's icon is requested at the same size.
         if (col == 0 && icon_w == 0.0f) {
-            if (auto icon = model_->icon_at(r, 0, 16)) {
+            if (auto icon = model_->icon_at(r, 0, icon_size_)) {
                 icon_w = static_cast<float>(icon->width);
             }
         }
@@ -520,6 +520,15 @@ TableView &TableView::set_alternating_row_colors(bool enabled) {
     return *this;
 }
 
+TableView &TableView::set_icon_size(int size) {
+    size = std::max(1, size);
+    if (icon_size_ != size) {
+        icon_size_ = size;
+        invalidate_layout();
+    }
+    return *this;
+}
+
 TableView &TableView::set_show_header(bool show) {
     if (show_header_ != show) {
         show_header_ = show;
@@ -553,7 +562,8 @@ float TableView::row_height() const {
     auto const &style = Theme::current().style.tableView;
     auto const &palette = Theme::current().palette;
     auto fm = font_metrics(palette.fonts.size);
-    return fm.height + style.item_padding * 2;
+    // Tall enough for the text and for the column 0 icon.
+    return std::max(fm.height, static_cast<float>(icon_size_)) + style.item_padding * 2;
 }
 
 float TableView::header_height() const {
@@ -741,7 +751,7 @@ void TableView::paint(Painter &painter) {
                                    std::min(cw, vr.x + vr.width - std::max(cx, vr.x)), rh});
 
                 if (c == 0) {
-                    auto icon = model_->icon_at(mr, 0, 16);
+                    auto icon = model_->icon_at(mr, 0, icon_size_);
                     theme.draw_list_item(painter, cell_rect, model_->cell_text(mr, c), icon,
                                          selected, hovered, alt_row);
                 } else {

@@ -59,6 +59,11 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     bool alternating_row_colors() const { return alternating_; }
     TableView &set_alternating_row_colors(bool enabled);
 
+    // Size, in logical pixels, of the column 0 icon asked from
+    // ItemModel::icon_at(). Rows grow to fit it. Default 16.
+    int icon_size() const { return icon_size_; }
+    TableView &set_icon_size(int size);
+
     bool show_header() const { return show_header_; }
     TableView &set_show_header(bool show);
 
@@ -138,11 +143,15 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     CursorShape cursor() const override;
     void set_rect(Rect const &rect) override;
 
+    // Height of one row: the font's line height or icon_size(), whichever is
+    // taller, plus the theme's padding. For page-size math and for sizing a
+    // view to show N rows.
+    float row_height() const;
+
   protected:
     void on_scroll(float x, float y) override;
 
   private:
-    float row_height() const;
     float header_height() const;
     float total_content_height() const;
     float total_content_width() const;
@@ -176,6 +185,7 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     std::optional<size_t> hovered_row_;
     std::optional<size_t> notified_cursor_row_;
     bool alternating_ = false;
+    int icon_size_ = 16;
     bool multi_select_ = false;
     bool show_header_ = true;
     bool stretch_last_column_ = false;
