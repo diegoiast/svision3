@@ -628,9 +628,18 @@ LRESULT CALLBACK tk_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         break;
     }
-    case WM_CLOSE:
-        DestroyWindow(hwnd);
+    case WM_CLOSE: {
+        // Ask the Window (dialogs report this as a cancel); its close() then
+        // destroys the HWND through Win32PlatformWindow::close(), which also
+        // re-enables a modal parent.
+        auto it = app->window_map.find(hwnd);
+        if (it != app->window_map.end() && it->second.owner) {
+            it->second.owner->request_close();
+        } else {
+            DestroyWindow(hwnd);
+        }
         return 0;
+    }
     case WM_DESTROY: {
         auto it = app->window_map.find(hwnd);
         if (it != app->window_map.end()) {
@@ -980,11 +989,23 @@ std::string_view Win32PlatformWindow::painter_name() const {
 }
 
 void Win32PlatformWindow::show() {
+    // A modal window shown again after hide() disables its parent again.
+    if (modal_parent_hwnd) {
+        EnableWindow(modal_parent_hwnd, FALSE);
+    }
     ShowWindow(hwnd, SW_SHOW);
     UpdateWindow(hwnd);
 }
 
-void Win32PlatformWindow::hide() { ShowWindow(hwnd, SW_HIDE); }
+void Win32PlatformWindow::hide() {
+    // A hidden modal window stops blocking its parent until show(). Enable the
+    // parent before hiding, so Windows activates it rather than another app.
+    if (modal_parent_hwnd) {
+        EnableWindow(modal_parent_hwnd, TRUE);
+        SetForegroundWindow(modal_parent_hwnd);
+    }
+    ShowWindow(hwnd, SW_HIDE);
+}
 
 void Win32PlatformWindow::close() {
     if (modal_parent_hwnd) {

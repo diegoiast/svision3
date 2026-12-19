@@ -258,6 +258,16 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
 @end
 
 @implementation TKNWindowDelegate
+// The close button and Cmd+W go through Window::request_close(), which closes
+// the NSWindow itself (via -close, which doesn't ask the delegate again) unless
+// on_close_requested refuses.
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+    if (!self.owner) {
+        return YES;
+    }
+    self.owner->request_close();
+    return NO;
+}
 - (NSSize)windowWillResize:(NSWindow *)sender toSize:(NSSize)frameSize {
     if (!self.owner) {
         return frameSize;

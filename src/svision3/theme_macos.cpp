@@ -27,7 +27,7 @@ class MacOSTitleBar : public WindowTitleBar {
         layout->set_margins({8, 4, 11, 12.0f});
 
         close_btn = new TitlebarButton(DecorationButton::Close, "Close");
-        close_btn->on_click = [this] { window_->close(); };
+        close_btn->on_click = [this] { window_->request_close(); };
 
         min_btn = new TitlebarButton(DecorationButton::Minimize, "Minimize");
         min_btn->on_click = [this] { window_->minimize(); };

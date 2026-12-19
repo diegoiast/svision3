@@ -57,7 +57,7 @@ class Win11TitleBar : public WindowTitleBar {
         };
 
         close_btn = new TitlebarButton(DecorationButton::Close, "Close", btn_size);
-        close_btn->on_click = [this] { window_->close(); };
+        close_btn->on_click = [this] { window_->request_close(); };
 
         sync_button_states();
 

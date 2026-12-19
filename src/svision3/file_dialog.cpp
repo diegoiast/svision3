@@ -116,6 +116,13 @@ FileDialog::Future FileDialog::show(std::string_view ok_label) {
     };
 
     win->set_root(std::move(widget));
+    // Closing by the title bar is a cancel; on_cancel closes the window.
+    win->on_close_requested = [fdp] {
+        if (fdp->on_cancel) {
+            fdp->on_cancel();
+        }
+        return false;
+    };
     if (parent_ && parent_->platform_window()) {
         win->platform_window()->set_modal_for(parent_->platform_window());
     }

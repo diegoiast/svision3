@@ -977,7 +977,7 @@ static void xdg_toplevel_configure(void *data, xdg_toplevel *, int32_t w, int32_
 
 static void xdg_toplevel_close(void *data, xdg_toplevel *) {
     auto *win = static_cast<WaylandPlatformWindow *>(data);
-    win->owner_->close();
+    win->owner_->request_close();
 }
 
 // --- Frame callback ---
@@ -1593,6 +1593,35 @@ void WaylandPlatformWindow::show() {
     // see hide() and the `mapped` field's comment for why painting was
     // blocked while hidden.
     mapped = true;
+    // Unmapping a toplevel discards its attributes (xdg-shell: "all attributes
+    // (e.g. title, state, stacking, ...) are discarded ... when it is
+    // unmapped"), so a window shown again after hide() sets them again;
+    // without this it comes back untitled and no longer placed over, or
+    // modal to, its parent.
+    if (was_unmapped && xdg_toplevel_) {
+        was_unmapped = false;
+        xdg_toplevel_set_title(xdg_toplevel_, std::string(owner_->title()).c_str());
+        auto app_id = std::string("svision3");
+        if (Application::has_instance()) {
+            app_id = Application::instance().application_name();
+        }
+        xdg_toplevel_set_app_id(xdg_toplevel_, app_id.c_str());
+        auto &all = app_->windows;
+        if (modal_parent_window &&
+            std::find(all.begin(), all.end(), modal_parent_window) != all.end() &&
+            modal_parent_window->xdg_toplevel_) {
+            xdg_toplevel_set_parent(xdg_toplevel_, modal_parent_window->xdg_toplevel_);
+        }
+        if (xdg_dialog && is_modal) {
+            xdg_dialog_v1_set_modal(xdg_dialog);
+        }
+        set_min_size(owner_->min_size());
+        set_max_size(owner_->max_size());
+    }
+    // A modal window shown again after hide() blocks its parent again.
+    if (is_modal) {
+        app_->modal_push(this);
+    }
     // Force a repaint so hide()'s detached buffer gets replaced with a real
     // one again -- without this, a show() after hide() would just re-commit
     // a surface with no buffer attached and stay invisible.
@@ -1607,6 +1636,9 @@ void WaylandPlatformWindow::hide() {
     wl_surface_attach(surface, nullptr, 0, 0);
     wl_surface_commit(surface);
     wl_display_flush(app_->display);
+    // A hidden modal window stops blocking its parent until show().
+    app_->modal_remove(this);
+    was_unmapped = true;
 
     // Stop the main loop from painting this window until show() is called
     // again. An unmapped surface never fires the frame callback do_paint()
@@ -1629,10 +1661,7 @@ void WaylandPlatformWindow::close() {
     if (app_->keyboard_focus == this) {
         app_->keyboard_focus = nullptr;
     }
-    if (app_->modal_window == this) {
-        app_->modal_window = nullptr;
-        app_->modal_parent = nullptr;
-    }
+    app_->modal_remove(this);
     if (frame_cb) {
         wl_callback_destroy(frame_cb);
         frame_cb = nullptr;
@@ -1994,6 +2023,18 @@ void WaylandPlatformWindow::show_tooltip_window(std::string const &text, Point p
     needs_redraw = true;
 }
 
+auto WaylandPlatformApplication::modal_push(WaylandPlatformWindow *window) -> void {
+    modal_remove(window);
+    modal_stack.push_back(window);
+    modal_window = window;
+}
+
+auto WaylandPlatformApplication::modal_remove(WaylandPlatformWindow *window) -> void {
+    modal_stack.erase(std::remove(modal_stack.begin(), modal_stack.end(), window),
+                      modal_stack.end());
+    modal_window = modal_stack.empty() ? nullptr : modal_stack.back();
+}
+
 void WaylandPlatformWindow::set_modal_for(PlatformWindow *parent) {
     auto *p = static_cast<WaylandPlatformWindow *>(parent);
     if (xdg_toplevel_ && p && p->xdg_toplevel_) {
@@ -2003,8 +2044,9 @@ void WaylandPlatformWindow::set_modal_for(PlatformWindow *parent) {
         xdg_dialog = xdg_wm_dialog_v1_get_xdg_dialog(app_->wm_dialog, xdg_toplevel_);
         xdg_dialog_v1_set_modal(xdg_dialog);
     }
-    app_->modal_window = this;
-    app_->modal_parent = p;
+    is_modal = true;
+    modal_parent_window = p;
+    app_->modal_push(this);
     if (app_->keyboard_focus && app_->keyboard_focus != this) {
         app_->keyboard_focus = nullptr;
     }

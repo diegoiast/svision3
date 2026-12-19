@@ -125,7 +125,7 @@ void WindowTitleBar::initializeTitleBar() {
     icon_widget->set_image(window_->get_icon());
 
     close_btn = new TitlebarButton(DecorationButton::Close, "Close");
-    close_btn->on_click = [this] { window_->close(); };
+    close_btn->on_click = [this] { window_->request_close(); };
 
     min_btn = new TitlebarButton(DecorationButton::Minimize, "Minimize");
     min_btn->on_click = [this] { window_->minimize(); };
@@ -175,7 +175,7 @@ auto WindowTitleBar::create_btn(DecorationButton type) -> Button * {
     btn->on_click = [this, type, btn] {
         switch (type) {
         case DecorationButton::Close:
-            window_->close();
+            window_->request_close();
             break;
         case DecorationButton::Minimize:
             window_->minimize();

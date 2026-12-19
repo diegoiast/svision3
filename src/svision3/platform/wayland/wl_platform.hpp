@@ -104,8 +104,13 @@ class WaylandPlatformApplication : public PlatformApplication {
     std::vector<WaylandPlatformWindow *> windows;
     WaylandPlatformWindow *pointer_focus = nullptr;
     WaylandPlatformWindow *keyboard_focus = nullptr;
+    // The modal window that gets input: the top of modal_stack, or null.
     WaylandPlatformWindow *modal_window = nullptr;
-    WaylandPlatformWindow *modal_parent = nullptr;
+    // Visible modal windows, the most recently shown last. Hiding or closing
+    // the top one hands modality back to the one below.
+    std::vector<WaylandPlatformWindow *> modal_stack;
+    auto modal_push(WaylandPlatformWindow *window) -> void;
+    auto modal_remove(WaylandPlatformWindow *window) -> void;
     float pointer_x = 0, pointer_y = 0;
     uint32_t pointer_enter_serial = 0;
     uint32_t pressed_button_serial = 0;
@@ -219,6 +224,11 @@ class WaylandPlatformWindow : public PlatformWindow {
     xdg_popup *xdg_popup_ = nullptr;
     xdg_positioner *xdg_positioner_ = nullptr;
     xdg_dialog_v1 *xdg_dialog = nullptr;
+    bool is_modal = false;
+    // The window set_modal_for() named; re-sent after a hide(), see show().
+    WaylandPlatformWindow *modal_parent_window = nullptr;
+    // hide() unmapped the toplevel, which discards its attributes.
+    bool was_unmapped = false;
 
     wl_callback *frame_cb = nullptr;
     wp_fractional_scale_v1 *fractional_scale = nullptr;

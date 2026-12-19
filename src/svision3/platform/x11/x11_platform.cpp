@@ -97,7 +97,10 @@ struct X11PlatformApplication::Impl {
     std::string clipboard_content;
     ::Window clipboard_owner_window = 0L;
     bool opengl_requested = false;
-    ::Window modal_xwindow = 0L;
+    // Visible modal windows, the most recently shown last. Only the last one
+    // gets input; hiding or closing it hands modality back to the one below
+    // (a question box over a progress box over the main window).
+    std::vector<::Window> modal_stack;
 };
 
 struct X11PlatformWindow::Impl {
@@ -574,7 +577,7 @@ static void dispatch_x11_event(X11PlatformApplication::Impl *app, ::Window xwin,
     case ClientMessage:
         if (xev.xclient.message_type == app->wm_protocols &&
             static_cast<Atom>(xev.xclient.data.l[0]) == app->wm_delete_window) {
-            win->close();
+            win->request_close();
         }
         break;
     case PropertyNotify: {
@@ -691,7 +694,7 @@ static void process_pending_events(X11PlatformApplication::Impl *d) {
         if (xw == 0L) {
             continue;
         }
-        if (d->modal_xwindow != 0L && xw != d->modal_xwindow) {
+        if (!d->modal_stack.empty() && xw != d->modal_stack.back()) {
             continue;
         }
         auto it = d->window_map.find(xw);
@@ -1188,6 +1191,50 @@ X11PlatformWindow::X11PlatformWindow(X11PlatformApplication *app, std::string_vi
 
 X11PlatformWindow::~X11PlatformWindow() { cleanup_resources(); }
 
+static void modal_remove(X11PlatformApplication::Impl *d, ::Window xwindow) {
+    auto &stack = d->modal_stack;
+    stack.erase(std::remove(stack.begin(), stack.end(), xwindow), stack.end());
+}
+
+// Gives the pointer and keyboard grab to the modal window now on top, if it
+// doesn't hold it already.
+static void modal_grab_top(X11PlatformApplication::Impl *d) {
+    if (d->modal_stack.empty()) {
+        return;
+    }
+    auto it = d->window_map.find(d->modal_stack.back());
+    if (it == d->window_map.end() || !it->second.owner) {
+        return;
+    }
+    auto *top = static_cast<X11PlatformWindow *>(it->second.owner->platform_window());
+    if (!top || top->impl_->has_input_grab) {
+        return;
+    }
+    // Fails with GrabNotViewable while the window isn't mapped yet; show()
+    // tries again once it is.
+    auto pointer =
+        XGrabPointer(d->display, top->impl_->xwindow, True,
+                     ButtonPressMask | ButtonReleaseMask | PointerMotionMask | ButtonMotionMask,
+                     GrabModeAsync, GrabModeAsync, 0L, 0L, CurrentTime);
+    if (pointer != GrabSuccess) {
+        return;
+    }
+    XGrabKeyboard(d->display, top->impl_->xwindow, True, GrabModeAsync, GrabModeAsync, CurrentTime);
+    top->impl_->has_input_grab = true;
+}
+
+// Takes `w` out of the modal stack (hidden or closed) and releases its grab;
+// the modal window below, if any, becomes the one with input.
+static void modal_release(X11PlatformApplication::Impl *d, X11PlatformWindow::Impl *w) {
+    if (w->has_input_grab) {
+        XUngrabPointer(d->display, CurrentTime);
+        XUngrabKeyboard(d->display, CurrentTime);
+        w->has_input_grab = false;
+    }
+    modal_remove(d, w->xwindow);
+    modal_grab_top(d);
+}
+
 void X11PlatformWindow::cleanup_resources() {
     auto *d = app_->impl_.get();
     auto *w = impl_.get();
@@ -1244,15 +1291,7 @@ void X11PlatformWindow::cleanup_resources() {
         w->tooltip_xwindow = 0L;
     }
 
-    if (w->has_input_grab) {
-        XUngrabPointer(d->display, CurrentTime);
-        XUngrabKeyboard(d->display, CurrentTime);
-        w->has_input_grab = false;
-    }
-
-    if (d->modal_xwindow == w->xwindow) {
-        d->modal_xwindow = 0L;
-    }
+    modal_release(d, w);
 
     XDestroyWindow(d->display, w->xwindow);
     w->xwindow = 0L;
@@ -1267,12 +1306,24 @@ void X11PlatformWindow::show() {
     }
     XFlush(display);
 
-    if (impl_->is_modal && !impl_->has_input_grab) {
-        XGrabPointer(display, impl_->xwindow, True,
-                     ButtonPressMask | ButtonReleaseMask | PointerMotionMask | ButtonMotionMask,
-                     GrabModeAsync, GrabModeAsync, 0L, 0L, CurrentTime);
-        XGrabKeyboard(display, impl_->xwindow, True, GrabModeAsync, GrabModeAsync, CurrentTime);
-        impl_->has_input_grab = true;
+    // A modal window shown (again, after hide()) goes on top of the stack and
+    // takes the grab from the modal window below it.
+    if (impl_->is_modal) {
+        auto *d = app_->impl_.get();
+        if (!d->modal_stack.empty() && d->modal_stack.back() != impl_->xwindow) {
+            auto it = d->window_map.find(d->modal_stack.back());
+            if (it != d->window_map.end() && it->second.owner) {
+                auto *below = static_cast<X11PlatformWindow *>(it->second.owner->platform_window());
+                if (below && below->impl_->has_input_grab) {
+                    XUngrabPointer(display, CurrentTime);
+                    XUngrabKeyboard(display, CurrentTime);
+                    below->impl_->has_input_grab = false;
+                }
+            }
+        }
+        modal_remove(d, impl_->xwindow);
+        d->modal_stack.push_back(impl_->xwindow);
+        modal_grab_top(d);
     }
 }
 
@@ -1292,7 +1343,10 @@ void X11PlatformWindow::set_modal_for(PlatformWindow *parent) {
                     reinterpret_cast<unsigned char *>(&net_wm_window_type_dialog), 1);
 
     impl_->is_modal = true;
-    app_->impl_->modal_xwindow = impl_->xwindow;
+    // Modal from now on; show() puts it on top of the modal stack (also when
+    // it is already mapped, so calling this after show() works too).
+    modal_remove(app_->impl_.get(), impl_->xwindow);
+    app_->impl_->modal_stack.push_back(impl_->xwindow);
 }
 
 void X11PlatformWindow::grab_pointer() {
@@ -1309,6 +1363,9 @@ void X11PlatformWindow::ungrab_pointer() {
 
 void X11PlatformWindow::hide() {
     auto *display = static_cast<Display *>(app_->impl_->display);
+    // A hidden modal window stops blocking: its parent gets input again until
+    // show() makes it modal again.
+    modal_release(app_->impl_.get(), impl_.get());
     XUnmapWindow(display, impl_->xwindow);
     XFlush(display);
 }

@@ -59,6 +59,14 @@ class Window {
     void show();
     void hide();
     void close();
+    // What the user's close gestures call -- the title bar's close button,
+    // Alt+F4, the window manager's close -- on every backend: asks
+    // on_close_requested, then close()s unless it returned false. close()
+    // itself never asks, so code closing its own window isn't re-entered.
+    void request_close();
+    // Return false to keep the window open (e.g. "save changes?"). Dialogs use
+    // it to report a close by the title bar as a cancel.
+    std::function<bool()> on_close_requested;
     void request_redraw(std::string_view reason = "other");
 
     void show_toast(std::string text, std::string title = "", std::string icon_path = "",

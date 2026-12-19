@@ -988,10 +988,12 @@ bool LineInput::handle_key(KeyEvent const &event) {
         }
         return true;
     case Key::Enter:
-        if (read_only_) {
-            return true;
+        // Without an on_submit, Enter is not this field's: leave it to the
+        // window's commands (a dialog's default button, say).
+        if (!on_submit) {
+            return false;
         }
-        if (on_submit) {
+        if (!read_only_) {
             on_submit(text_, *this);
         }
         return true;

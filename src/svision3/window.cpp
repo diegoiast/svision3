@@ -450,6 +450,13 @@ void Window::close() {
     }
 }
 
+void Window::request_close() {
+    if (on_close_requested && !on_close_requested()) {
+        return;
+    }
+    close();
+}
+
 void Window::request_redraw(std::string_view reason) {
     spdlog::trace("Window '{}' redraw requested (reason={})", title_, reason);
     if (impl_->platform) {

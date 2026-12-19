@@ -603,6 +603,11 @@ DirectoryDialog::Future DirectoryDialog::show_toolkit() {
         }
         return false;
     };
+    // Closing by the title bar is a cancel; on_confirm closes the window.
+    win->on_close_requested = [widget_ptr] {
+        widget_ptr->on_confirm(std::nullopt);
+        return false;
+    };
     if (parent && parent->platform_window()) {
         win->platform_window()->set_modal_for(parent->platform_window());
     }

@@ -39,7 +39,7 @@ class GnomeTitleBar : public WindowTitleBar {
 
         // Set buttons to 32px height.
         close_btn = new TitlebarButton(DecorationButton::Close, "Close", {22, 22});
-        close_btn->on_click = [this] { window_->close(); };
+        close_btn->on_click = [this] { window_->request_close(); };
         close_btn->set_min_size({22, 22});
         close_btn->set_max_size({22, 22});
         sync_button_states();
