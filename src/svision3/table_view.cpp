@@ -834,7 +834,7 @@ bool TableView::handle_mouse(MouseEvent const &event) {
     }
 
     if (event.type == MouseEvent::Type::Press) {
-        if (event.button == 3 && on_back_requested) {
+        if (event.button == MouseButton::Back && on_back_requested) {
             on_back_requested();
             return true;
         }
@@ -853,7 +853,7 @@ bool TableView::handle_mouse(MouseEvent const &event) {
             return true;
         }
 
-        if (event.button == 1 && row_context_menu_handler_) {
+        if (event.button == MouseButton::Right && row_context_menu_handler_) {
             if (selection_follows_cursor_) {
                 selection_.clear();
                 selection_.insert(*row);

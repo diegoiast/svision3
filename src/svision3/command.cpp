@@ -45,15 +45,23 @@ Shortcut Shortcut::parse(std::string_view s) {
         } else if (low == "super" || low == "meta" || low == "cmd" || low == "command") {
             result.super = true;
         } else if (low == "std" || low == "accel") {
-#ifdef APPLE
+#ifdef __APPLE__
             result.super = true;
 #else
             result.ctrl = true;
 #endif
         } else if (low == "backspace") {
             result.key = Key::Backspace;
-        } else if (low == "delete") {
+        } else if (low == "delete" || low == "del") {
             result.key = Key::Delete;
+        } else if (low == "insert" || low == "ins") {
+            result.key = Key::Insert;
+        } else if (low == "menu") {
+            result.key = Key::Menu;
+        } else if (low == "pause") {
+            result.key = Key::Pause;
+        } else if (low == "print" || low == "printscreen") {
+            result.key = Key::PrintScreen;
         } else if (low == "left") {
             result.key = Key::Left;
         } else if (low == "right") {

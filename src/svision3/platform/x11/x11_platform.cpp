@@ -196,12 +196,38 @@ static void set_motif_hints(::Window window, Display *display, Atom motif_wm_hin
                     reinterpret_cast<unsigned char const *>(&hints), 5);
 }
 
+static auto x11_button(unsigned int button) -> int {
+    switch (button) {
+    case Button1:
+        return MouseButton::Left;
+    case Button3:
+        return MouseButton::Right;
+    case Button2:
+        return MouseButton::Middle;
+    case 8:
+        return MouseButton::Back;
+    case 9:
+        return MouseButton::Forward;
+    default:
+        return MouseButton::Forward + 1;
+    }
+}
+
 static Key keysym_to_key(KeySym ks) {
     switch (ks) {
     case XK_BackSpace:
         return Key::Backspace;
     case XK_Delete:
         return Key::Delete;
+    case XK_Insert:
+    case XK_KP_Insert:
+        return Key::Insert;
+    case XK_Menu:
+        return Key::Menu;
+    case XK_Pause:
+        return Key::Pause;
+    case XK_Print:
+        return Key::PrintScreen;
     case XK_Left:
         return Key::Left;
     case XK_Right:
@@ -404,19 +430,7 @@ static void dispatch_x11_event(X11PlatformApplication::Impl *app, ::Window xwin,
         auto e = MouseEvent{};
         e.type = MouseEvent::Type::Press;
         e.position = pos;
-        if (btn.button == Button1) {
-            e.button = 0;
-        } else if (btn.button == Button3) {
-            e.button = 1;
-        } else if (btn.button == Button2) {
-            e.button = 2;
-        } else if (btn.button == 8) {
-            e.button = 3;
-        } else if (btn.button == 9) {
-            e.button = 4;
-        } else {
-            e.button = 5;
-        }
+        e.button = x11_button(btn.button);
         e.click_count = detect_click_count(data, btn);
         e.shift = (btn.state & ShiftMask) != 0;
         e.ctrl = (btn.state & ControlMask) != 0;
@@ -434,19 +448,7 @@ static void dispatch_x11_event(X11PlatformApplication::Impl *app, ::Window xwin,
         auto e = MouseEvent{};
         e.type = MouseEvent::Type::Release;
         e.position = {static_cast<float>(btn.x) / scale, static_cast<float>(btn.y) / scale};
-        if (btn.button == Button1) {
-            e.button = 0;
-        } else if (btn.button == Button3) {
-            e.button = 1;
-        } else if (btn.button == Button2) {
-            e.button = 2;
-        } else if (btn.button == 8) {
-            e.button = 3;
-        } else if (btn.button == 9) {
-            e.button = 4;
-        } else {
-            e.button = 5;
-        }
+        e.button = x11_button(btn.button);
         win->handle_mouse(e);
         break;
     }

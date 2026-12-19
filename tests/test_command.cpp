@@ -169,3 +169,37 @@ TEST_CASE("checkable and checked both survive a round trip", "[command][serializ
     REQUIRE(from_legacy->is_checkable());
     REQUIRE(from_legacy->is_checked());
 }
+
+TEST_CASE("Shortcut parses Insert, Menu, Pause and PrintScreen", "[command]") {
+    auto paste = Shortcut::parse("Shift+Insert");
+    REQUIRE(paste.key == Key::Insert);
+    REQUIRE(paste.shift);
+    REQUIRE_FALSE(paste.ctrl);
+
+    REQUIRE(Shortcut::parse("Ctrl+Ins").key == Key::Insert);
+    REQUIRE(Shortcut::parse("Ctrl+Ins").ctrl);
+    REQUIRE(Shortcut::parse("Menu").key == Key::Menu);
+    REQUIRE(Shortcut::parse("Pause").key == Key::Pause);
+    REQUIRE(Shortcut::parse("PrintScreen").key == Key::PrintScreen);
+    REQUIRE(Shortcut::parse("Print").key == Key::PrintScreen);
+    REQUIRE(Shortcut::parse("Shift+Del").key == Key::Delete);
+
+    auto event = KeyEvent{};
+    event.type = KeyEvent::Type::Press;
+    event.key = Key::Insert;
+    event.shift = true;
+    REQUIRE(paste.matches(event));
+    event.shift = false;
+    REQUIRE_FALSE(paste.matches(event));
+}
+
+TEST_CASE("Shortcut Std maps to the platform accelerator", "[command]") {
+    auto shortcut = Shortcut::parse("Std+S");
+#ifdef __APPLE__
+    REQUIRE(shortcut.super);
+    REQUIRE_FALSE(shortcut.ctrl);
+#else
+    REQUIRE(shortcut.ctrl);
+    REQUIRE_FALSE(shortcut.super);
+#endif
+}

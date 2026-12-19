@@ -392,7 +392,7 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
     svision3::MouseEvent e;
     e.type = svision3::MouseEvent::Type::Press;
     e.position = pos;
-    e.button = 0;
+    e.button = svision3::MouseButton::Left;
     e.click_count = static_cast<int>([event clickCount]);
     e.shift = (mods & NSEventModifierFlagShift) != 0;
     e.ctrl = (mods & NSEventModifierFlagControl) != 0;
@@ -406,7 +406,7 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
     svision3::MouseEvent e{};
     e.type = svision3::MouseEvent::Type::Press;
     e.position = pos;
-    e.button = 1;
+    e.button = svision3::MouseButton::Right;
     e.click_count = static_cast<int>([event clickCount]);
     self.owner->handle_mouse(e);
 }
@@ -416,6 +416,7 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
     svision3::MouseEvent e{};
     e.type = svision3::MouseEvent::Type::Press;
     e.position = pos;
+    // AppKit numbers other buttons 2 middle, 3 back, 4 forward: the same as MouseButton.
     e.button = static_cast<int>([event buttonNumber]);
     e.click_count = static_cast<int>([event clickCount]);
     self.owner->handle_mouse(e);
@@ -523,6 +524,14 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
         break;
     case 117:
         ke.key = svision3::Key::Delete;
+        break;
+    // kVK_Help: what a PC keyboard's Insert key reports on macOS.
+    case 114:
+        ke.key = svision3::Key::Insert;
+        break;
+    // kVK_ContextualMenu
+    case 110:
+        ke.key = svision3::Key::Menu;
         break;
     case 123:
         ke.key = svision3::Key::Left;

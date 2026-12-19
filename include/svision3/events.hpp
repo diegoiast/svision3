@@ -13,13 +13,24 @@ namespace svision3 {
 // that starts a drag out of a press, so dragging feels the same everywhere.
 inline constexpr auto drag_threshold = 5.0f;
 
+// Values of MouseEvent::button. Every platform backend maps its native buttons
+// to these, so widgets can compare against names instead of magic numbers.
+// Buttons past Forward get 5 and up.
+namespace MouseButton {
+inline constexpr auto Left = 0;
+inline constexpr auto Right = 1;
+inline constexpr auto Middle = 2;
+inline constexpr auto Back = 3;
+inline constexpr auto Forward = 4;
+} // namespace MouseButton
+
 struct MouseEvent {
     enum class Type { Press, Release, Move, Drag, Scroll, Leave };
     Type type = Type::Move;
     Point position;
     uint32_t serial = 0;
-    // FIXME: we should have constants for button numbers
-    int button = 0;
+    // One of the MouseButton values.
+    int button = MouseButton::Left;
     int click_count = 1;
     bool shift = false;
     bool ctrl = false;
@@ -80,6 +91,11 @@ enum class Key {
     Number7,
     Number8,
     Number9,
+    // Appended rather than sorted in, so existing values keep their numbers.
+    Insert,
+    Menu,
+    Pause,
+    PrintScreen,
 };
 
 struct KeyEvent {

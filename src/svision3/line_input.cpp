@@ -779,7 +779,7 @@ bool LineInput::handle_mouse(MouseEvent const &event) {
             return false;
         }
 
-        if (event.button == 1) {
+        if (event.button == MouseButton::Right) {
             show_context_menu(event.position);
             return true;
         }

@@ -212,6 +212,15 @@ static Key xkb_to_key(xkb_keysym_t sym) {
         return Key::Backspace;
     case XKB_KEY_Delete:
         return Key::Delete;
+    case XKB_KEY_Insert:
+    case XKB_KEY_KP_Insert:
+        return Key::Insert;
+    case XKB_KEY_Menu:
+        return Key::Menu;
+    case XKB_KEY_Pause:
+        return Key::Pause;
+    case XKB_KEY_Print:
+        return Key::PrintScreen;
     case XKB_KEY_Left:
         return Key::Left;
     case XKB_KEY_Right:
@@ -551,19 +560,20 @@ static void pointer_button(void *data, wl_pointer *, uint32_t serial, uint32_t t
     e.alt = app->mod_alt;
     e.super = app->mod_super;
 
-    int btn = 0;
+    // Linux input event codes: BTN_LEFT, BTN_RIGHT, BTN_MIDDLE, BTN_SIDE, BTN_EXTRA.
+    int btn = MouseButton::Left;
     if (button == 0x110) {
-        btn = 0; // BTN_LEFT
+        btn = MouseButton::Left;
     } else if (button == 0x111) {
-        btn = 1; // BTN_RIGHT
+        btn = MouseButton::Right;
     } else if (button == 0x112) {
-        btn = 2; // BTN_MIDDLE
+        btn = MouseButton::Middle;
     } else if (button == 0x113) {
-        btn = 3; // BTN_SIDE (Back)
+        btn = MouseButton::Back;
     } else if (button == 0x114) {
-        btn = 4; // BTN_EXTRA (Forward)
+        btn = MouseButton::Forward;
     } else {
-        btn = 5 + (button - 0x115);
+        btn = MouseButton::Forward + 1 + static_cast<int>(button - 0x115);
     }
 
     e.button = btn;

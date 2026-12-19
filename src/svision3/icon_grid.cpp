@@ -361,11 +361,11 @@ bool IconGrid::handle_mouse(MouseEvent const &event) {
     switch (event.type) {
     case MouseEvent::Type::Press:
         set_focused(true);
-        if (event.button == 3 && on_back_requested) {
+        if (event.button == MouseButton::Back && on_back_requested) {
             on_back_requested();
             return true;
         }
-        if (event.button == 0) {
+        if (event.button == MouseButton::Left) {
             if (event.click_count == 2 && index && on_item_activated) {
                 on_item_activated(*index);
                 return true;

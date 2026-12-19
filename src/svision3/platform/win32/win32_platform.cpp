@@ -149,6 +149,14 @@ static Key vk_to_key(WPARAM vk) {
         return Key::Backspace;
     case VK_DELETE:
         return Key::Delete;
+    case VK_INSERT:
+        return Key::Insert;
+    case VK_APPS:
+        return Key::Menu;
+    case VK_PAUSE:
+        return Key::Pause;
+    case VK_SNAPSHOT:
+        return Key::PrintScreen;
     case VK_LEFT:
         return Key::Left;
     case VK_RIGHT:
@@ -424,15 +432,14 @@ LRESULT CALLBACK tk_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         float scale = get_window_scale(hwnd);
         int mx = static_cast<int>(static_cast<short>(LOWORD(lp)));
         int my = static_cast<int>(static_cast<short>(HIWORD(lp)));
-        int button = 0;
-        if (msg == WM_LBUTTONDOWN) {
-            button = 0;
-        } else if (msg == WM_RBUTTONDOWN) {
-            button = 1;
+        int button = MouseButton::Left;
+        if (msg == WM_RBUTTONDOWN) {
+            button = MouseButton::Right;
         } else if (msg == WM_MBUTTONDOWN) {
-            button = 2;
+            button = MouseButton::Middle;
         } else if (msg == WM_XBUTTONDOWN) {
-            button = (GET_XBUTTON_WPARAM(wp) == XBUTTON1) ? 3 : 4;
+            button =
+                (GET_XBUTTON_WPARAM(wp) == XBUTTON1) ? MouseButton::Back : MouseButton::Forward;
         }
 
         int clicks = detect_click_count(data, button, mx, my, GetMessageTime());
@@ -457,15 +464,14 @@ LRESULT CALLBACK tk_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         float scale = get_window_scale(hwnd);
         int mx = static_cast<int>(static_cast<short>(LOWORD(lp)));
         int my = static_cast<int>(static_cast<short>(HIWORD(lp)));
-        int button = 0;
-        if (msg == WM_LBUTTONUP) {
-            button = 0;
-        } else if (msg == WM_RBUTTONUP) {
-            button = 1;
+        int button = MouseButton::Left;
+        if (msg == WM_RBUTTONUP) {
+            button = MouseButton::Right;
         } else if (msg == WM_MBUTTONUP) {
-            button = 2;
+            button = MouseButton::Middle;
         } else if (msg == WM_XBUTTONUP) {
-            button = (GET_XBUTTON_WPARAM(wp) == XBUTTON1) ? 3 : 4;
+            button =
+                (GET_XBUTTON_WPARAM(wp) == XBUTTON1) ? MouseButton::Back : MouseButton::Forward;
         }
 
         MouseEvent e{};

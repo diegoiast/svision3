@@ -303,7 +303,7 @@ class CoreTextRasterizer : public TextRasterizer {
     svision3::MouseEvent e;
     e.type = svision3::MouseEvent::Type::Press;
     e.position = pos;
-    e.button = 0;
+    e.button = svision3::MouseButton::Left;
     e.click_count = static_cast<int>([event clickCount]);
     e.shift = (m & NSEventModifierFlagShift) != 0;
     e.ctrl = (m & NSEventModifierFlagControl) != 0;
@@ -317,7 +317,7 @@ class CoreTextRasterizer : public TextRasterizer {
     svision3::MouseEvent e{};
     e.type = svision3::MouseEvent::Type::Press;
     e.position = pos;
-    e.button = 1;
+    e.button = svision3::MouseButton::Right;
     self.owner->handle_mouse(e);
 }
 
@@ -413,6 +413,14 @@ class CoreTextRasterizer : public TextRasterizer {
         break;
     case 117:
         ke.key = svision3::Key::Delete;
+        break;
+    // kVK_Help: what a PC keyboard's Insert key reports on macOS.
+    case 114:
+        ke.key = svision3::Key::Insert;
+        break;
+    // kVK_ContextualMenu
+    case 110:
+        ke.key = svision3::Key::Menu;
         break;
     case 123:
         ke.key = svision3::Key::Left;

@@ -394,7 +394,7 @@ bool WindowTitleBar::handle_mouse(MouseEvent const &event) {
     }
 
     if (event.type == MouseEvent::Type::Press) {
-        if (event.button == 1) { // Right click
+        if (event.button == MouseButton::Right) {
             auto menu_pos = map_to_window(event.position);
             window_->platform_window()->show_system_menu(menu_pos);
             return true;

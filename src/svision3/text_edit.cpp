@@ -789,7 +789,7 @@ bool TextEdit::handle_mouse(MouseEvent const &event) {
     auto local_rect = Rect{0, 0, rect_.width, rect_.height};
 
     if (event.type == MouseEvent::Type::Press && local_rect.contains(event.position)) {
-        if (event.button == 1) {
+        if (event.button == MouseButton::Right) {
             show_context_menu(event.position);
             return true;
         }

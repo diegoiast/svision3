@@ -482,12 +482,12 @@ bool HtmlView::handle_mouse(MouseEvent const &event) {
         document_->on_mouse_over(x, y, x, y, redraw_boxes);
         break;
     case MouseEvent::Type::Press:
-        if (event.button == 0) {
+        if (event.button == MouseButton::Left) {
             document_->on_lbutton_down(x, y, x, y, redraw_boxes);
         }
         break;
     case MouseEvent::Type::Release:
-        if (event.button == 0) {
+        if (event.button == MouseButton::Left) {
             document_->on_lbutton_up(x, y, x, y, redraw_boxes);
         }
         break;
