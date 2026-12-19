@@ -1,6 +1,8 @@
+#include "svision3/layout.hpp"
 #include "svision3/line_input.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/theme_factory.hpp"
+#include "svision3/window.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
 
@@ -67,6 +69,55 @@ TEST_CASE("LineInput clear button hover and click", "[lineinput]") {
     REQUIRE(li.handle_mouse(e) == true);
 
     REQUIRE(li.text().empty());
+}
+
+static auto key_press(Key k, bool shift = false) -> KeyEvent {
+    auto e = KeyEvent{};
+    e.type = KeyEvent::Type::Press;
+    e.key = k;
+    e.shift = shift;
+    return e;
+}
+
+// Opening the context menu pops up a Window popup, which blurs the input --
+// and blurring used to collapse the selection, leaving the menu's Copy/Cut
+// acting on nothing.  Right-clicking must keep the selection as it was.
+TEST_CASE("LineInput right-click: context menu keeps the selection", "[lineinput]") {
+    Theme::set_current(ThemeFactory::create(ThemeStyle::MacOS, ColorScheme::Light));
+    Window win{"LineInput context menu", {400, 300}};
+
+    auto layout = std::make_unique<VBoxLayout>();
+    auto edit = std::make_shared<LineInput>();
+    auto *li = edit.get();
+    layout->add_widget(std::move(edit));
+    win.set_root(std::move(layout));
+    win.handle_resize({400, 300});
+    win.set_focused_widget(li);
+    li->set_text("hello world");
+
+    // Select "hel".
+    li->handle_key(key_press(Key::Home));
+    for (int i = 0; i < 3; i++) {
+        li->handle_key(key_press(Key::Right, true));
+    }
+    REQUIRE(li->copy_cmd->is_enabled());
+
+    auto press = MouseEvent{};
+    press.type = MouseEvent::Type::Press;
+    press.button = MouseButton::Right;
+    auto const &rect = li->rect();
+    press.position = {rect.x + 10, rect.y + 5};
+    win.handle_mouse(press);
+    REQUIRE(win.has_popup());
+    // The menu must still act on the selection.
+    REQUIRE(li->copy_cmd->is_enabled());
+
+    win.close_all_popups();
+    REQUIRE(win.focused_widget() == li);
+    // The selection must still be there once the menu is gone: deleting it
+    // removes "hel", not the single char at the cursor.
+    li->handle_key(key_press(Key::Delete));
+    REQUIRE(li->text() == "lo world");
 }
 
 TEST_CASE("Serialize/de-serialize", "[lineinput]") {

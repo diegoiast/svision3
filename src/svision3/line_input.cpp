@@ -1185,7 +1185,17 @@ void LineInput::show_context_menu(Point pos) {
     items.push_back(MenuItem::submenu_item("Text Direction", direction_menu));
 
     context_menu_ = std::make_unique<ContextMenu>(std::move(items));
+
+    // Opening the popup blurs this widget (Window::open_popup() clears focus
+    // and restores it when the popup closes), and set_focused(false) collapses
+    // the selection.  Right-clicking must not lose it -- the menu acts on the
+    // selection the user right-clicked with -- so put it back afterwards.
+    auto const saved_cursor_pos = cursor_pos_;
+    auto const saved_anchor = sel_anchor_;
     context_menu_->show(window(), map_to_window(pos));
+    cursor_pos_ = saved_cursor_pos;
+    sel_anchor_ = saved_anchor;
+    sync_commands();
 }
 
 Size LineInput::size_hint() const {

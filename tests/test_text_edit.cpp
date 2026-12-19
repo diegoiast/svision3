@@ -1,6 +1,8 @@
+#include "svision3/layout.hpp"
 #include "svision3/text_edit.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/theme_factory.hpp"
+#include "svision3/window.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
 
@@ -190,6 +192,42 @@ TEST_CASE("TextEdit drag: second click clears previous selection", "[textedit]")
     // Typing inserts at {1,0} with no selection.
     te.handle_key(text_press("X"));
     REQUIRE(te.text() == "aaaa\nXbbbb\ncccc");
+}
+
+// Opening the context menu pops up a Window popup, which blurs the editor --
+// and blurring used to collapse the selection, leaving the menu's Copy/Cut
+// acting on nothing.  Right-clicking must keep the selection as it was.
+TEST_CASE("TextEdit right-click: context menu keeps the selection", "[textedit]") {
+    init_theme();
+    Window win{"TextEdit context menu", {400, 300}};
+
+    auto layout = std::make_unique<VBoxLayout>();
+    auto edit = std::make_shared<TextEdit>("hello world");
+    auto *te = edit.get();
+    layout->add_widget(std::move(edit));
+    win.set_root(std::move(layout));
+    win.handle_resize({400, 300});
+    win.set_focused_widget(te);
+
+    // Select "hel".
+    for (int i = 0; i < 3; i++) {
+        te->handle_key(key_press(Key::Right, true));
+    }
+    REQUIRE(te->copy_cmd->is_enabled());
+
+    auto const &rect = te->rect();
+    win.handle_mouse(
+        mouse_event(MouseEvent::Type::Press, rect.x + 10, rect.y + 5, MouseButton::Right));
+    REQUIRE(win.has_popup());
+    // The menu must still act on the selection.
+    REQUIRE(te->copy_cmd->is_enabled());
+
+    win.close_all_popups();
+    REQUIRE(win.focused_widget() == te);
+    // The selection must still be there once the menu is gone: deleting it
+    // removes "hel", not the single char at the cursor.
+    te->handle_key(key_press(Key::Delete));
+    REQUIRE(te->text() == "lo world");
 }
 
 // ── set_text / text() round-trip ─────────────────────────────────────────────

@@ -705,7 +705,17 @@ void TextEdit::show_context_menu(Point pos) {
     items.push_back(MenuItem::action(delete_cmd));
 
     context_menu_ = std::make_unique<ContextMenu>(std::move(items));
+
+    // Opening the popup blurs this widget (Window::open_popup() clears focus
+    // and restores it when the popup closes), and set_focused(false) collapses
+    // the selection.  Right-clicking must not lose it -- the menu acts on the
+    // selection the user right-clicked with -- so put it back afterwards.
+    auto const saved_anchor = anchor_;
+    auto const saved_cursor = cursor_;
     context_menu_->show(window(), map_to_window(pos));
+    anchor_ = saved_anchor;
+    cursor_ = saved_cursor;
+    sync_commands();
 }
 
 void TextEdit::sync_commands() {
