@@ -110,15 +110,62 @@ bool ScrollArea::handle_mouse(MouseEvent const &event) {
 }
 
 bool ScrollArea::handle_key(KeyEvent const &event) {
-    if (content_) {
-        return content_->handle_key(event);
+    if (content_ && content_->handle_key(event)) {
+        return true;
     }
-    return false;
+    // Scroll only while the area itself has focus. When focus is on a widget
+    // inside the content (a field in a form), a key that widget declines must not
+    // scroll the page under it. Ctrl/Alt/Super chords belong to whoever holds the
+    // area (Ctrl+PageDown switching tabs).
+    if (!is_focused() || event.type != KeyEvent::Type::Press || event.has_accel_modifier()) {
+        return false;
+    }
+
+    auto vr = viewport_rect();
+    auto page = std::max(kScrollStep, vr.height - kScrollStep);
+    auto x = scroll_x_;
+    auto y = scroll_y_;
+    switch (event.key) {
+    case Key::Up:
+        y -= kScrollStep;
+        break;
+    case Key::Down:
+        y += kScrollStep;
+        break;
+    case Key::Left:
+        x -= kScrollStep;
+        break;
+    case Key::Right:
+        x += kScrollStep;
+        break;
+    case Key::PageUp:
+        y -= page;
+        break;
+    case Key::PageDown:
+        y += page;
+        break;
+    case Key::Home:
+        y = 0;
+        break;
+    case Key::End:
+        y = content_ ? content_->rect().height : 0;
+        break;
+    default:
+        return false;
+    }
+    scroll_to(x, y);
+    return true;
 }
 
 void ScrollArea::collect_focusables(std::vector<Widget *> &out) {
+    auto before = out.size();
     if (content_) {
         content_->collect_focusables(out);
+    }
+    // Content with nothing focusable of its own (an HtmlView) is reachable from
+    // the keyboard only through the area, or it could never be scrolled.
+    if (out.size() == before && is_focusable() && is_enabled() && is_visible()) {
+        out.push_back(this);
     }
 }
 

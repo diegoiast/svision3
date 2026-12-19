@@ -41,6 +41,9 @@ class ScrollableWidget : public Widget {
     float scroll_y_ = 0;
     Size content_size_;
 
+    // One wheel notch, and one arrow key press.
+    static constexpr float kScrollStep = 40.0f;
+
   private:
     std::unique_ptr<Scrollbar> vscroll_;
     std::unique_ptr<Scrollbar> hscroll_;
@@ -61,7 +64,6 @@ class ScrollableWidget : public Widget {
 
     static constexpr float kThumbWidth = 6.0f;
     static constexpr float kThumbMinLen = 20.0f;
-    static constexpr float kScrollStep = 40.0f;
 };
 
 } // namespace svision3
