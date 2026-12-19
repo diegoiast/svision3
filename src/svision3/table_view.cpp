@@ -689,7 +689,7 @@ void TableView::paint(Painter &painter) {
     auto hh = header_height();
     auto nrows = model_->row_count();
     auto ncols = model_->column_count();
-    auto is_dark = palette.window.luma() < 0.5f;
+    auto is_dark = theme.is_dark();
     auto vr = viewport_rect();
 
     // ── Header ───────────────────────────────────────────────────────────────

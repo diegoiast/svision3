@@ -779,8 +779,7 @@ void BaseTheme::draw_list_item(Painter &painter, Rect const &rect, std::string_v
     auto const &style = this->style.listView;
     auto bg = palette.base;
 
-    auto is_dark = palette.window.luma() < 0.5f;
-    auto alt_color = is_dark ? palette.base.lighten(0.03f) : palette.base.darken(0.02f);
+    auto alt_color = is_dark() ? palette.base.lighten(0.03f) : palette.base.darken(0.02f);
 
     if (selected) {
         bg = palette.highlight;

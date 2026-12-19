@@ -361,6 +361,12 @@ class Theme {
     virtual Margins button_padding() const = 0;
     virtual Margins line_input_padding() const = 0;
 
+    // Whether the colors in use are dark: an app picking its own assets (a
+    // dark icon theme, dark CSS) asks this. Read from the palette rather than
+    // the scheme the theme was built with, since a custom palette can be dark
+    // whatever that scheme said.
+    bool is_dark() const { return palette.window.luma() < 0.5f; }
+
     std::string name;
     Palette palette;
     Style style;
