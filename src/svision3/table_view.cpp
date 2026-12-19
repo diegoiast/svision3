@@ -459,6 +459,14 @@ TableView &TableView::ensure_row_visible(size_t row) {
     return *this;
 }
 
+Rect TableView::row_rect(size_t row) const {
+    auto vr = viewport_rect();
+    auto rh = row_height();
+    auto y = vr.y + header_height() + rh * static_cast<float>(row) - scroll_y_;
+    auto origin = map_to_window({vr.x, y});
+    return {origin.x, origin.y, vr.width, rh};
+}
+
 void TableView::move_cursor(size_t row, bool extend) {
     auto previous_selection = selection_;
     if (selection_follows_cursor_) {
@@ -1022,6 +1030,18 @@ bool TableView::handle_key(KeyEvent const &event) {
     if (event.key == Key::Enter && !event.has_accel_modifier() && cursor_row_ &&
         on_item_activated) {
         on_item_activated(model_row(*cursor_row_));
+        return true;
+    }
+
+    // The keyboard's way to the context menu. It opens just past the icon, at
+    // the bottom of the row, so it doesn't cover the name.
+    auto menu_key = event.key == Key::Menu || (event.key == Key::F10 && event.shift);
+    if (menu_key && !event.has_accel_modifier() && cursor_row_ && row_context_menu_handler_) {
+        ensure_row_visible(*cursor_row_);
+        auto r = row_rect(*cursor_row_);
+        auto const &style = Theme::current().style.tableView;
+        auto offset = std::clamp(style.item_padding_h + icon_size_ - scroll_x_, 0.0f, r.width);
+        row_context_menu_handler_(model_row(*cursor_row_), {r.x + offset, r.y + r.height});
         return true;
     }
 

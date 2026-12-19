@@ -55,6 +55,10 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     // selection is replaced by the cursor row, like set_selected_row().
     TableView &set_cursor_row(std::optional<size_t> row, bool keep_selection = true);
     TableView &ensure_row_visible(size_t row);
+    // Where a display row is, in window coordinates: the visible width of the
+    // view at the row's height. Outside the viewport when the row is scrolled
+    // away. For placing something next to a row (a popup, an inline editor).
+    Rect row_rect(size_t row) const;
 
     bool alternating_row_colors() const { return alternating_; }
     TableView &set_alternating_row_colors(bool enabled);
@@ -115,6 +119,8 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     // TableView has already selected that row -- with the *model* row index
     // (accounting for the current sort) and the click position in window
     // coordinates, ready to pass straight to ContextMenu::show()/Menu::show().
+    // The Menu key and Shift+F10 call it too, for the cursor row (scrolled into
+    // view), with a position just past the row's icon, at its bottom edge.
     using RowContextMenuHandler = std::function<void(size_t model_row, Point window_pos)>;
     TableView &set_row_context_menu_handler(RowContextMenuHandler handler);
 

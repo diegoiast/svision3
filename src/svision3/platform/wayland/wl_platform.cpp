@@ -206,6 +206,9 @@ static const zxdg_toplevel_decoration_v1_listener decoration_listener = {decorat
 
 // --- Key mapping ---
 
+// XKB_KEY_XF86ContextMenu (evdev KEY_CONTEXT_MENU); older xkbcommon lacks it.
+static constexpr xkb_keysym_t kXkbXF86ContextMenu = 0x100811b6;
+
 static Key xkb_to_key(xkb_keysym_t sym) {
     switch (sym) {
     case XKB_KEY_BackSpace:
@@ -215,7 +218,12 @@ static Key xkb_to_key(xkb_keysym_t sym) {
     case XKB_KEY_Insert:
     case XKB_KEY_KP_Insert:
         return Key::Insert;
+    // The context menu key, a multimedia keyboard's Menu key (evdev KEY_MENU),
+    // and KEY_CONTEXT_MENU on newer hardware. Not XF86MenuPB: a remote layout
+    // puts it on an arrow key.
     case XKB_KEY_Menu:
+    case XKB_KEY_XF86MenuKB:
+    case kXkbXF86ContextMenu:
         return Key::Menu;
     case XKB_KEY_Pause:
         return Key::Pause;

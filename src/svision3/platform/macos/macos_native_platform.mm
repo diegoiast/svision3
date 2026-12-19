@@ -537,6 +537,21 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
     [self sendTabKey:YES];
 }
 
+// macOS 15+ delivers the user's "Show contextual menu" shortcut (Ctrl+Return
+// by default, configurable in System Settings) here instead of to keyDown:.
+// It becomes the Menu key, without the shortcut's own modifiers, so widgets
+// open their context menu at the focused item, as they do for a PC keyboard's
+// menu key. Unhandled, AppKit would fake a click in the middle of the window.
+- (void)contextMenuKeyDown:(NSEvent *)event {
+    if (!self.owner) {
+        return;
+    }
+    svision3::KeyEvent ke;
+    ke.type = svision3::KeyEvent::Type::Press;
+    ke.key = svision3::Key::Menu;
+    self.owner->handle_key(ke);
+}
+
 - (void)keyDown:(NSEvent *)event {
     if (!self.owner) {
         return;

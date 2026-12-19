@@ -17,6 +17,7 @@
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
+#include <X11/XF86keysym.h>
 #include <X11/XKBlib.h>
 #include <cairo-xlib.h>
 #include <cairo.h>
@@ -213,6 +214,10 @@ static auto x11_button(unsigned int button) -> int {
     }
 }
 
+// XF86XK_ContextMenu (evdev KEY_CONTEXT_MENU). XF86keysym.h builds it with a
+// macro it undefines again, and older headers lack it.
+static constexpr KeySym kXF86ContextMenu = 0x100811b6;
+
 static Key keysym_to_key(KeySym ks) {
     switch (ks) {
     case XK_BackSpace:
@@ -222,7 +227,12 @@ static Key keysym_to_key(KeySym ks) {
     case XK_Insert:
     case XK_KP_Insert:
         return Key::Insert;
+    // The context menu key, a multimedia keyboard's Menu key (evdev KEY_MENU),
+    // and KEY_CONTEXT_MENU on newer hardware. Not XF86MenuPB: a remote layout
+    // puts it on an arrow key.
     case XK_Menu:
+    case XF86XK_MenuKB:
+    case kXF86ContextMenu:
         return Key::Menu;
     case XK_Pause:
         return Key::Pause;
