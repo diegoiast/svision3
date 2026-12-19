@@ -5,6 +5,8 @@
 #include "svision3/widget_loader.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
+#include <utility>
+#include <vector>
 
 using namespace svision3;
 
@@ -491,4 +493,199 @@ TEST_CASE("TabWidget orientation change invalidates layout", "[tabwidget]") {
     tabs->set_orientation(TabOrientation::West);
     REQUIRE_FALSE(tabs->is_layout_dirty());
     REQUIRE_FALSE(parent->is_layout_dirty());
+}
+
+TEST_CASE("TabWidget set_tab_title renames a tab", "[tabwidget]") {
+    TabWidget tw;
+    tw.add_tab("Old", std::make_unique<Label>("A"));
+    tw.add_tab("Other", std::make_unique<Label>("B"));
+
+    tw.set_tab_title(0, "New");
+    REQUIRE(tw.get_tab_title(0) == "New");
+    REQUIRE(tw.get_tab_title(1) == "Other");
+
+    tw.set_tab_title(5, "Ignored");
+    tw.set_tab_title(-1, "Ignored");
+    REQUIRE(tw.get_tab_count() == 2);
+}
+
+TEST_CASE("TabWidget insert_tab places the tab and keeps the current one", "[tabwidget]") {
+    TabWidget tw;
+    tw.add_tab("A", std::make_unique<Label>("A"));
+    tw.add_tab("C", std::make_unique<Label>("C"));
+    tw.set_current(1);
+    auto *current_widget = tw.get_current_widget();
+
+    auto changes = std::vector<int>{};
+    auto sub = tw.on_current_changed([&](int index) { changes.push_back(index); });
+
+    SECTION("before the current tab") {
+        tw.insert_tab(1, "B", std::make_unique<Label>("B"));
+        REQUIRE(tw.get_tab_count() == 3);
+        REQUIRE(tw.get_tab_title(0) == "A");
+        REQUIRE(tw.get_tab_title(1) == "B");
+        REQUIRE(tw.get_tab_title(2) == "C");
+        REQUIRE(tw.get_current_index() == 2);
+        REQUIRE(tw.get_current_widget() == current_widget);
+        REQUIRE(changes == std::vector<int>{2});
+    }
+
+    SECTION("after the current tab") {
+        tw.insert_tab(2, "D", std::make_unique<Label>("D"));
+        REQUIRE(tw.get_tab_title(2) == "D");
+        REQUIRE(tw.get_current_index() == 1);
+        REQUIRE(tw.get_current_widget() == current_widget);
+        REQUIRE(changes.empty());
+    }
+
+    SECTION("out of range index is clamped") {
+        tw.insert_tab(99, "End", std::make_unique<Label>("E"));
+        tw.insert_tab(-5, "Start", std::make_unique<Label>("S"));
+        REQUIRE(tw.get_tab_title(0) == "Start");
+        REQUIRE(tw.get_tab_title(3) == "End");
+        REQUIRE(tw.get_current_widget() == current_widget);
+    }
+}
+
+TEST_CASE("TabWidget insert_tab into an empty widget", "[tabwidget]") {
+    TabWidget tw;
+    auto ref = tw.insert_tab(3, "Only", std::make_unique<Label>("O"));
+    REQUIRE(tw.get_tab_count() == 1);
+    REQUIRE(tw.get_current_index() == 0);
+    REQUIRE(tw.get_current_widget() == ref.lock().get());
+}
+
+TEST_CASE("TabWidget move_tab reorders and notifies", "[tabwidget]") {
+    TabWidget tw;
+    tw.add_tab("0", std::make_unique<Label>("0"));
+    tw.add_tab("1", std::make_unique<Label>("1"));
+    tw.add_tab("2", std::make_unique<Label>("2"));
+    tw.add_tab("3", std::make_unique<Label>("3"));
+    tw.set_current(0);
+    auto *current_widget = tw.get_current_widget();
+
+    auto moves = std::vector<std::pair<int, int>>{};
+    auto moved_sub = tw.on_tab_moved([&](int from, int to) { moves.emplace_back(from, to); });
+
+    tw.move_tab(0, 2);
+    REQUIRE(tw.get_tab_title(0) == "1");
+    REQUIRE(tw.get_tab_title(1) == "2");
+    REQUIRE(tw.get_tab_title(2) == "0");
+    REQUIRE(tw.get_tab_title(3) == "3");
+    REQUIRE(tw.get_current_index() == 2);
+    REQUIRE(tw.get_current_widget() == current_widget);
+    REQUIRE(moves == std::vector<std::pair<int, int>>{{0, 2}});
+
+    tw.move_tab(3, -10);
+    REQUIRE(tw.get_tab_title(0) == "3");
+    REQUIRE(tw.get_current_index() == 3);
+    REQUIRE(tw.get_current_widget() == current_widget);
+
+    moves.clear();
+    tw.move_tab(1, 1);
+    tw.move_tab(9, 0);
+    REQUIRE(moves.empty());
+}
+
+TEST_CASE("TabWidget keyboard move fires on_tab_moved", "[tabwidget]") {
+    TabWidget tw;
+    tw.add_tab("A", std::make_unique<Label>("A"));
+    tw.add_tab("B", std::make_unique<Label>("B"));
+
+    auto moves = std::vector<std::pair<int, int>>{};
+    auto sub = tw.on_tab_moved([&](int from, int to) { moves.emplace_back(from, to); });
+
+    auto ev = KeyEvent{};
+    ev.type = KeyEvent::Type::Press;
+    ev.ctrl = true;
+    ev.shift = true;
+    ev.key = Key::PageDown;
+    tw.handle_key(ev);
+    REQUIRE(tw.get_tab_title(1) == "A");
+    REQUIRE(tw.get_current_index() == 1);
+    REQUIRE(moves == std::vector<std::pair<int, int>>{{0, 1}});
+
+    // Already last: nothing moves.
+    tw.handle_key(ev);
+    REQUIRE(moves.size() == 1);
+}
+
+TEST_CASE("TabWidget drag past a neighbour fires on_tab_moved", "[tabwidget]") {
+    TabWidget tw;
+    tw.set_rect({0, 0, 800, 300});
+    tw.set_tabs_closable(false);
+    tw.add_tab("First", std::make_unique<Label>("A"));
+    tw.add_tab("Second", std::make_unique<Label>("B"));
+
+    auto moves = std::vector<std::pair<int, int>>{};
+    auto sub = tw.on_tab_moved([&](int from, int to) { moves.emplace_back(from, to); });
+
+    auto y = tw.tab_bar_size() / 2.0f;
+    auto press = MouseEvent{};
+    press.type = MouseEvent::Type::Press;
+    press.position = {5, y};
+    tw.handle_mouse(press);
+
+    auto drag = MouseEvent{};
+    drag.type = MouseEvent::Type::Drag;
+    drag.position = {400, y};
+    tw.handle_mouse(drag);
+
+    auto release = MouseEvent{};
+    release.type = MouseEvent::Type::Release;
+    release.position = {400, y};
+    tw.handle_mouse(release);
+
+    REQUIRE(tw.get_tab_title(0) == "Second");
+    REQUIRE(tw.get_tab_title(1) == "First");
+    REQUIRE(moves == std::vector<std::pair<int, int>>{{0, 1}});
+}
+
+TEST_CASE("TabWidget tab bar auto hide", "[tabwidget]") {
+    TabWidget tw;
+    tw.set_rect({0, 0, 400, 300});
+    tw.set_tab_bar_auto_hide(true);
+    tw.add_tab("Only", std::make_unique<Button>("A"));
+
+    REQUIRE(tw.is_tab_bar_hidden());
+    REQUIRE(tw.tab_bar_size() == 0.0f);
+    tw.set_rect({0, 0, 400, 300});
+    auto const &stack = *tw.get_current_widget()->parent();
+    REQUIRE(stack.rect().y == 0.0f);
+    REQUIRE(stack.rect().height == 300.0f);
+
+    SECTION("a trailing widget is not focusable while hidden") {
+        tw.set_trailing_widget(std::make_shared<Button>("+"));
+        auto focusables = std::vector<Widget *>{};
+        tw.collect_focusables(focusables);
+        REQUIRE(focusables.size() == 1);
+    }
+
+    SECTION("a second tab brings the bar back") {
+        tw.add_tab("Two", std::make_unique<Button>("B"));
+        REQUIRE_FALSE(tw.is_tab_bar_hidden());
+        REQUIRE(tw.tab_bar_size() > 0.0f);
+        tw.set_rect({0, 0, 400, 300});
+        REQUIRE(tw.get_current_widget()->parent()->rect().y > 0.0f);
+
+        tw.remove_tab(1);
+        REQUIRE(tw.is_tab_bar_hidden());
+    }
+
+    SECTION("turning it off shows the bar") {
+        tw.set_tab_bar_auto_hide(false);
+        REQUIRE_FALSE(tw.is_tab_bar_hidden());
+        REQUIRE(tw.tab_bar_size() > 0.0f);
+    }
+}
+
+TEST_CASE("TabWidget serialization keeps tab_bar_auto_hide", "[tabwidget][serialization]") {
+    TabWidget tw;
+    tw.set_tab_bar_auto_hide(true);
+    auto j = tw.to_json();
+    REQUIRE(j["tab_bar_auto_hide"] == true);
+
+    TabWidget restored;
+    restored.from_json(j);
+    REQUIRE(restored.tab_bar_auto_hide());
 }

@@ -215,6 +215,9 @@ class StackedLayout : public AbstractLayout {
         add_widget(std::move(ptr));
         return ref;
     }
+    // Inserts at index, clamped to [0, count()]. The current widget stays current,
+    // so its index shifts up by one when the insertion lands at or before it.
+    std::weak_ptr<Widget> insert_widget(int index, std::shared_ptr<Widget> widget);
     void remove_widget(int index);
     void swap_widgets(int a, int b);
 

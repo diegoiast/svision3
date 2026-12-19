@@ -894,18 +894,25 @@ void StackedLayout::for_each_child(std::function<void(Widget *)> const &callback
 }
 
 std::weak_ptr<Widget> StackedLayout::add_widget(std::shared_ptr<Widget> widget) {
+    return insert_widget(count(), std::move(widget));
+}
+
+std::weak_ptr<Widget> StackedLayout::insert_widget(int index, std::shared_ptr<Widget> widget) {
     if (!widget) {
         return {};
     }
+    index = std::clamp(index, 0, count());
     auto ref = std::weak_ptr<Widget>(widget);
     widget->set_parent(this);
     if (window_) {
         widget->set_window(window_);
     }
     widget->set_visible(false);
-    items_.push_back(std::move(widget));
+    items_.insert(items_.begin() + index, std::move(widget));
     if (current_ < 0) {
         set_current(0);
+    } else if (index <= current_) {
+        current_++;
     }
     return ref;
 }

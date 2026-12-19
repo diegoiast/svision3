@@ -24,13 +24,21 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     // Returns a weak_ptr to the content widget just added.
     std::weak_ptr<Widget> add_tab(std::string title, std::shared_ptr<Widget> content,
                                   bool closable = true);
+    // Inserts at index, clamped to [0, get_tab_count()]. The current tab stays
+    // current; when its index shifts, on_current_changed fires with the new one.
+    std::weak_ptr<Widget> insert_tab(int index, std::string title, std::shared_ptr<Widget> content,
+                                     bool closable = true);
     TabWidget &remove_tab(int index);
+    // Moves the tab at `from` so it ends up at `to` (both clamped). The current tab
+    // stays current. Fires on_tab_moved, and on_current_changed if its index changed.
+    TabWidget &move_tab(int from, int to);
 
     int get_current_index() const { return current_; }
     TabWidget &set_current(int index);
 
     size_t get_tab_count() const { return tabs_.size(); }
     std::string get_tab_title(int index) const;
+    TabWidget &set_tab_title(int index, std::string title);
     TabWidget &set_tab_tooltip(int index, std::string tooltip);
 
     Widget *get_widget(int index) const;
@@ -101,6 +109,12 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     // height for top/bottom bars). Useful for computing collapse ratios.
     float tab_bar_size() const;
 
+    // When true, the tab bar (with its leading/trailing widgets) is hidden while
+    // there is at most one tab, and the content takes the whole widget.
+    TabWidget &set_tab_bar_auto_hide(bool auto_hide);
+    bool tab_bar_auto_hide() const { return tab_bar_auto_hide_; }
+    bool is_tab_bar_hidden() const { return tab_bar_auto_hide_ && tabs_.size() <= 1; }
+
     TabWidget &set_orientation(TabOrientation o);
     TabOrientation orientation() const { return orientation_; }
 
@@ -116,6 +130,12 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     // callback slot. The returned handle must be kept alive for as long as the
     // callback should keep firing.
     [[nodiscard]] Subscription on_current_changed(std::function<void(int index)> callback);
+
+    // Fires whenever a tab changes position -- dragged by the user, moved with
+    // Ctrl+Shift+PageUp/PageDown, or via move_tab(). A drag past several tabs fires
+    // once per tab it passes, each time with adjacent indices. Anything keeping
+    // per-tab state in parallel to the tabs needs this to stay in sync.
+    [[nodiscard]] Subscription on_tab_moved(std::function<void(int from, int to)> callback);
 
     void scroll_to_tab(int index);
     void scroll_by(float delta);
@@ -141,6 +161,8 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     };
 
     void notify_current_changed(int index);
+    void swap_adjacent_tabs(int a, int b);
+    void update_tab_bar_visibility(bool was_hidden);
 
     static constexpr float close_btn_size_ = 14.0f;
     static constexpr float close_btn_gap_ = 6.0f;
@@ -158,6 +180,7 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     HitResult hit_test_tab(Point p) const;
 
     Signal<int> current_changed_;
+    Signal<int, int> tab_moved_;
     std::unique_ptr<class StackedLayout> content_layout_;
     std::vector<Tab> tabs_;
     TabOrientation orientation_ = TabOrientation::North;
@@ -179,6 +202,7 @@ class TabWidget : public Widget, public Fluent<TabWidget> {
     bool tabs_movable_ = true;
     bool focus_on_tab_click_ = true;
     bool focus_content_on_change_ = true;
+    bool tab_bar_auto_hide_ = false;
     bool collapsible_ = false;
     bool collapsed_ = false;
 

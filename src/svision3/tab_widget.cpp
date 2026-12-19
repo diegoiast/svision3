@@ -20,6 +20,7 @@ nlohmann::json TabWidget::to_json() const {
     j["tabs_closable"] = tabs_closable_;
     j["tabs_movable"] = tabs_movable_;
     j["min_tab_width"] = min_tab_width_;
+    j["tab_bar_auto_hide"] = tab_bar_auto_hide_;
     nlohmann::json tabs = nlohmann::json::array();
     auto const &items = content_layout_->items();
     for (auto i = 0; i < static_cast<int>(tabs_.size()); i++) {
@@ -60,6 +61,9 @@ void TabWidget::from_json(nlohmann::json const &j) {
     if (j.contains("min_tab_width")) {
         set_min_tab_width(j["min_tab_width"]);
     }
+    if (j.contains("tab_bar_auto_hide")) {
+        set_tab_bar_auto_hide(j["tab_bar_auto_hide"]);
+    }
     if (j.contains("current")) {
         set_current(j["current"]);
     }
@@ -97,12 +101,94 @@ TabWidget::TabWidget() {
 
 std::weak_ptr<Widget> TabWidget::add_tab(std::string title, std::shared_ptr<Widget> content,
                                          bool closable) {
-    auto ref = content_layout_->add_widget(std::move(content));
-    tabs_.push_back({.title = std::move(title), .closable = closable});
+    return insert_tab(static_cast<int>(tabs_.size()), std::move(title), std::move(content),
+                      closable);
+}
+
+std::weak_ptr<Widget> TabWidget::insert_tab(int index, std::string title,
+                                            std::shared_ptr<Widget> content, bool closable) {
+    if (!content) {
+        return {};
+    }
+    index = std::clamp(index, 0, static_cast<int>(tabs_.size()));
+    auto was_hidden = is_tab_bar_hidden();
+    auto had_tabs = !tabs_.empty();
+    auto ref = content_layout_->insert_widget(index, std::move(content));
+    tabs_.insert(tabs_.begin() + index, {.title = std::move(title), .closable = closable});
+
+    // The current tab keeps being current: inserting before it only renumbers it.
+    auto current_shifted = had_tabs && index <= current_;
+    if (current_shifted) {
+        current_++;
+    }
     if (rect_.width > 0 || rect_.height > 0) {
         layout_content();
     }
+    update_tab_bar_visibility(was_hidden);
+    if (window_) {
+        window_->request_redraw("tab inserted");
+    }
+    if (current_shifted) {
+        notify_current_changed(current_);
+    }
     return ref;
+}
+
+void TabWidget::swap_adjacent_tabs(int a, int b) {
+    std::swap(tabs_[a], tabs_[b]);
+    content_layout_->swap_widgets(a, b);
+    if (current_ == a) {
+        current_ = b;
+    } else if (current_ == b) {
+        current_ = a;
+    }
+}
+
+TabWidget &TabWidget::move_tab(int from, int to) {
+    auto count = static_cast<int>(tabs_.size());
+    if (from < 0 || from >= count) {
+        return *this;
+    }
+    to = std::clamp(to, 0, count - 1);
+    if (from == to) {
+        return *this;
+    }
+    auto old_current = current_;
+    auto step = from < to ? 1 : -1;
+    for (auto i = from; i != to; i += step) {
+        swap_adjacent_tabs(i, i + step);
+    }
+    layout_content();
+    scroll_to_tab(current_);
+    if (window_) {
+        window_->request_redraw("tab moved");
+    }
+    tab_moved_.emit(from, to);
+    if (current_ != old_current) {
+        notify_current_changed(current_);
+    }
+    return *this;
+}
+
+Subscription TabWidget::on_tab_moved(std::function<void(int from, int to)> callback) {
+    return tab_moved_.connect(std::move(callback));
+}
+
+void TabWidget::update_tab_bar_visibility(bool was_hidden) {
+    // Showing or hiding the bar changes size_hint(), so ancestors must re-measure.
+    if (was_hidden != is_tab_bar_hidden()) {
+        invalidate_layout();
+    }
+}
+
+TabWidget &TabWidget::set_tab_bar_auto_hide(bool auto_hide) {
+    if (tab_bar_auto_hide_ == auto_hide) {
+        return *this;
+    }
+    auto was_hidden = is_tab_bar_hidden();
+    tab_bar_auto_hide_ = auto_hide;
+    update_tab_bar_visibility(was_hidden);
+    return *this;
 }
 
 Subscription TabWidget::on_current_changed(std::function<void(int index)> callback) {
@@ -120,11 +206,13 @@ TabWidget &TabWidget::remove_tab(int index) {
     if (window_) {
         window_->forget_widget(get_widget(index));
     }
+    auto was_hidden = is_tab_bar_hidden();
     tabs_.erase(tabs_.begin() + index);
     content_layout_->remove_widget(index);
     current_ = content_layout_->current();
 
     layout_content();
+    update_tab_bar_visibility(was_hidden);
     focus_content();
     if (window_) {
         window_->request_redraw("tab removed");
@@ -141,6 +229,17 @@ std::string TabWidget::get_tab_title(int index) const {
         return {};
     }
     return tabs_[index].title;
+}
+
+TabWidget &TabWidget::set_tab_title(int index, std::string title) {
+    if (index < 0 || index >= static_cast<int>(tabs_.size()) || tabs_[index].title == title) {
+        return *this;
+    }
+    tabs_[index].title = std::move(title);
+    // A tab's width follows its title, and in a vertical strip the strip's
+    // thickness is the widest title -- so ancestors may need to re-measure.
+    invalidate_layout();
+    return *this;
 }
 
 Widget *TabWidget::get_widget(int index) const {
@@ -411,6 +510,9 @@ TabWidget &TabWidget::set_collapsed(bool c) {
 }
 
 auto TabWidget::tab_bar_thickness() const -> float {
+    if (is_tab_bar_hidden()) {
+        return 0.0f;
+    }
     auto const &theme = Theme::current();
 
     if (orientation_ == TabOrientation::WestVertical ||
@@ -463,6 +565,18 @@ void TabWidget::layout_content() {
     auto content_rect = Rect{0, 0, rect_.width, rect_.height};
     auto total_tabs = 0.0f;
     auto available = vertical ? rect_.height : rect_.width;
+
+    if (is_tab_bar_hidden()) {
+        show_scroll_buttons_ = false;
+        scroll_offset_ = 0;
+        prev_button_->set_visible(false);
+        next_button_->set_visible(false);
+        content_layout_->set_visible(!collapsed_);
+        if (!collapsed_) {
+            content_layout_->set_rect(content_rect);
+        }
+        return;
+    }
 
     if (vertical) {
         bar_rect.width = thickness;
@@ -696,6 +810,14 @@ void TabWidget::paint(Painter &painter) {
     if (state.layout_dirty) {
         layout_content();
         state.layout_dirty = false;
+    }
+
+    if (is_tab_bar_hidden()) {
+        if (!collapsed_) {
+            Theme::current().draw_tab_content_background(painter, content_layout_->rect());
+            content_layout_->draw(painter);
+        }
+        return;
     }
 
     auto const &theme = Theme::current();
@@ -932,13 +1054,8 @@ auto TabWidget::handle_tab_drag(MouseEvent const &event) -> bool {
                 auto prev_size = tab_size(drag_tab_ - 1);
                 auto prev_mid = pos - prev_size / 2.0f;
                 if (dragged_center < prev_mid) {
-                    std::swap(tabs_[drag_tab_], tabs_[drag_tab_ - 1]);
-                    content_layout_->swap_widgets(drag_tab_, drag_tab_ - 1);
-                    if (current_ == drag_tab_) {
-                        current_ = drag_tab_ - 1;
-                    } else if (current_ == drag_tab_ - 1) {
-                        current_ = drag_tab_;
-                    }
+                    swap_adjacent_tabs(drag_tab_, drag_tab_ - 1);
+                    tab_moved_.emit(drag_tab_, drag_tab_ - 1);
                     drag_tab_--;
                     drag_start_x_ -= prev_size;
                     drag_offset_x_ = mouse_pos - drag_start_x_;
@@ -950,13 +1067,8 @@ auto TabWidget::handle_tab_drag(MouseEvent const &event) -> bool {
                 auto next_size = tab_size(drag_tab_ + 1);
                 auto next_mid = pos + cur_size + next_size / 2.0f;
                 if (dragged_center > next_mid) {
-                    std::swap(tabs_[drag_tab_], tabs_[drag_tab_ + 1]);
-                    content_layout_->swap_widgets(drag_tab_, drag_tab_ + 1);
-                    if (current_ == drag_tab_) {
-                        current_ = drag_tab_ + 1;
-                    } else if (current_ == drag_tab_ + 1) {
-                        current_ = drag_tab_;
-                    }
+                    swap_adjacent_tabs(drag_tab_, drag_tab_ + 1);
+                    tab_moved_.emit(drag_tab_, drag_tab_ + 1);
                     drag_tab_++;
                     drag_start_x_ += next_size;
                     drag_offset_x_ = mouse_pos - drag_start_x_;
@@ -1004,6 +1116,13 @@ auto TabWidget::handle_tab_drag(MouseEvent const &event) -> bool {
 auto TabWidget::handle_mouse(MouseEvent const &event) -> bool {
     if (dragging_) {
         return handle_tab_drag(event);
+    }
+
+    if (is_tab_bar_hidden()) {
+        if (!collapsed_ && content_layout_->rect().contains(event.position)) {
+            return Widget::dispatch_mouse_event(content_layout_.get(), event);
+        }
+        return event.type != MouseEvent::Type::Move;
     }
 
     if (leading_widget_ && Widget::dispatch_mouse_event(leading_widget_.get(), event)) {
@@ -1164,11 +1283,7 @@ auto TabWidget::handle_key(KeyEvent const &event) -> bool {
     if (event.type == KeyEvent::Type::Press && event.ctrl) {
         if (event.key == Key::PageUp) {
             if (event.shift) {
-                if (current_ > 0) {
-                    std::swap(tabs_[current_], tabs_[current_ - 1]);
-                    content_layout_->swap_widgets(current_, current_ - 1);
-                    set_current(current_ - 1);
-                }
+                move_tab(current_, current_ - 1);
             } else {
                 auto next = (current_ - 1 + static_cast<int>(tabs_.size())) %
                             static_cast<int>(tabs_.size());
@@ -1177,11 +1292,7 @@ auto TabWidget::handle_key(KeyEvent const &event) -> bool {
             return true;
         } else if (event.key == Key::PageDown) {
             if (event.shift) {
-                if (current_ < static_cast<int>(tabs_.size()) - 1) {
-                    std::swap(tabs_[current_], tabs_[current_ + 1]);
-                    content_layout_->swap_widgets(current_, current_ + 1);
-                    set_current(current_ + 1);
-                }
+                move_tab(current_, current_ + 1);
             } else {
                 auto next = (current_ + 1) % static_cast<int>(tabs_.size());
                 set_current(next);
@@ -1224,8 +1335,8 @@ auto TabWidget::size_hint() const -> Size {
 
     // The tab bar scrolls, so its minimum only needs to fit the lead/trail
     // widgets and the scroll buttons — not the sum of all tabs.
-    auto bar_min = lead_size + trail_size;
-    if (!tabs_.empty()) {
+    auto bar_min = is_tab_bar_hidden() ? 0.0f : lead_size + trail_size;
+    if (!tabs_.empty() && !is_tab_bar_hidden()) {
         auto sz_prev = prev_button_->size_hint();
         auto sz_next = next_button_->size_hint();
         bar_min += vertical ? (sz_prev.height + sz_next.height) : (sz_prev.width + sz_next.width);
@@ -1248,7 +1359,8 @@ auto TabWidget::find_focusable_at(Point p) -> Widget * {
     if (!is_visible() || !hit_test(p)) {
         return nullptr;
     }
-    if (leading_widget_) {
+    auto bar_shown = !is_tab_bar_hidden();
+    if (bar_shown && leading_widget_) {
         auto local_p = p;
         local_p.x -= leading_widget_->rect().x;
         local_p.y -= leading_widget_->rect().y;
@@ -1256,7 +1368,7 @@ auto TabWidget::find_focusable_at(Point p) -> Widget * {
             return w;
         }
     }
-    if (trailing_widget_) {
+    if (bar_shown && trailing_widget_) {
         auto local_p = p;
         local_p.x -= trailing_widget_->rect().x;
         local_p.y -= trailing_widget_->rect().y;
@@ -1292,7 +1404,8 @@ auto TabWidget::widget_at(Point p) -> Widget * {
     if (!is_visible() || !hit_test(p)) {
         return nullptr;
     }
-    if (leading_widget_) {
+    auto bar_shown = !is_tab_bar_hidden();
+    if (bar_shown && leading_widget_) {
         auto local_p = p;
         local_p.x -= leading_widget_->rect().x;
         local_p.y -= leading_widget_->rect().y;
@@ -1300,7 +1413,7 @@ auto TabWidget::widget_at(Point p) -> Widget * {
             return w;
         }
     }
-    if (trailing_widget_) {
+    if (bar_shown && trailing_widget_) {
         auto local_p = p;
         local_p.x -= trailing_widget_->rect().x;
         local_p.y -= trailing_widget_->rect().y;
@@ -1337,10 +1450,11 @@ void TabWidget::collect_focusables(std::vector<Widget *> &out) {
     if (is_focusable() && is_enabled() && is_visible()) {
         out.push_back(this);
     }
-    if (leading_widget_) {
+    auto bar_shown = !is_tab_bar_hidden();
+    if (bar_shown && leading_widget_) {
         leading_widget_->collect_focusables(out);
     }
-    if (trailing_widget_) {
+    if (bar_shown && trailing_widget_) {
         trailing_widget_->collect_focusables(out);
     }
     if (show_scroll_buttons_) {
@@ -1351,10 +1465,11 @@ void TabWidget::collect_focusables(std::vector<Widget *> &out) {
 }
 
 void TabWidget::collect_mnemonics(std::vector<Widget *> &out) {
-    if (leading_widget_) {
+    auto bar_shown = !is_tab_bar_hidden();
+    if (bar_shown && leading_widget_) {
         leading_widget_->collect_mnemonics(out);
     }
-    if (trailing_widget_) {
+    if (bar_shown && trailing_widget_) {
         trailing_widget_->collect_mnemonics(out);
     }
     if (show_scroll_buttons_) {
