@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
+#include "scoped_application.hpp"
 #include "svision3/application.hpp"
 #include "svision3/desktop.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -129,5 +130,37 @@ TEST_CASE("Desktop::launch starts programs and reports missing ones", "[desktop]
     REQUIRE_FALSE(missing);
     REQUIRE_FALSE(missing.error.empty());
     REQUIRE_FALSE(Desktop::launch({}));
+}
+#endif
+
+TEST_CASE("Desktop::home_dir and config_dir", "[desktop]") {
+    REQUIRE(fs::is_directory(Desktop::home_dir()));
+    REQUIRE_FALSE(Desktop::config_dir().empty());
+#if defined(__linux__)
+    auto const *old_config = std::getenv("XDG_CONFIG_HOME");
+    auto saved = std::string(old_config ? old_config : "");
+    setenv("XDG_CONFIG_HOME", "/somewhere/config", 1);
+    REQUIRE(Desktop::config_dir() == fs::path("/somewhere/config"));
+    unsetenv("XDG_CONFIG_HOME");
+    REQUIRE(Desktop::config_dir() == Desktop::home_dir() / ".config");
+    if (old_config) {
+        setenv("XDG_CONFIG_HOME", saved.c_str(), 1);
+    }
+#endif
+}
+
+TEST_CASE("Application::config_dir appends the application name", "[desktop]") {
+    auto scoped = ScopedApplication{};
+    auto &app = Application::instance();
+    REQUIRE(app.config_dir() == Desktop::config_dir() / std::string(app.application_name()));
+}
+
+#if !defined(_WIN32)
+TEST_CASE("Desktop::is_hidden uses the leading dot", "[desktop]") {
+    REQUIRE(Desktop::is_hidden("/home/user/.bashrc"));
+    REQUIRE(Desktop::is_hidden(".config"));
+    REQUIRE_FALSE(Desktop::is_hidden("/home/user/file.txt"));
+    REQUIRE_FALSE(Desktop::is_hidden("."));
+    REQUIRE_FALSE(Desktop::is_hidden(".."));
 }
 #endif

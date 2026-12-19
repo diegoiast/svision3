@@ -3,6 +3,7 @@
 
 #include "svision3/file_browser_widget.hpp"
 #include "svision3/application.hpp"
+#include "svision3/desktop.hpp"
 #include "svision3/menu.hpp"
 #include "svision3/platform/mounts.hpp"
 #include "svision3/types.hpp"
@@ -129,7 +130,7 @@ static std::vector<DirEntry> scan_dir(std::string const &path_str,
         if (name == "." || name == "..") {
             continue;
         }
-        if (!show_hidden && name.starts_with('.')) {
+        if (!show_hidden && Desktop::is_hidden(e.path())) {
             continue;
         }
         std::error_code ec;

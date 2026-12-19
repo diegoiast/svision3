@@ -7,6 +7,8 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
+#include <pwd.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -127,6 +129,28 @@ auto move_to_trash(fs::path const &path) -> Result {
         return success();
     }
     return failure(error_text(error));
+}
+
+auto home_dir() -> fs::path {
+    if (auto const *home = std::getenv("HOME"); home && *home) {
+        return home;
+    }
+    if (auto const *entry = getpwuid(getuid()); entry && entry->pw_dir) {
+        return entry->pw_dir;
+    }
+    return "/";
+}
+
+auto config_dir() -> fs::path { return home_dir() / "Library" / "Application Support"; }
+
+auto is_hidden(fs::path const &path) -> bool {
+    auto name = path.filename().string();
+    if (name.size() > 1 && name.front() == '.' && name != "..") {
+        return true;
+    }
+    // Finder also hides items flagged UF_HIDDEN (chflags hidden), e.g. ~/Library.
+    struct stat st{};
+    return lstat(path.c_str(), &st) == 0 && (st.st_flags & UF_HIDDEN);
 }
 
 auto volumes() -> std::vector<Volume> {

@@ -1,5 +1,6 @@
 #include "svision3/application.hpp"
 #include "svision3/clipboard.hpp"
+#include "svision3/desktop.hpp"
 #include "svision3/platform.hpp"
 #include "svision3/platform/dummy_platform.hpp"
 #include "svision3/theme.hpp"
@@ -148,6 +149,8 @@ struct Application::Impl {
     std::unique_ptr<IconProvider> icon_provider;
     std::map<std::string, Icon> icon_cache;
     std::string application_name;
+    Signal<> icon_provider_changed;
+    std::uint64_t icon_generation = 0;
 };
 
 static std::string get_executable_name() {
@@ -301,7 +304,18 @@ void Application::set_icon_provider(std::unique_ptr<IconProvider> provider) {
         impl_->icon_provider = std::make_unique<DummyIconProvider>();
     }
     impl_->icon_cache.clear();
+    impl_->icon_generation++;
+    for (auto const &window : windows_) {
+        window->request_redraw("icon provider changed");
+    }
+    impl_->icon_provider_changed.emit();
 }
+
+Subscription Application::on_icon_provider_changed(std::function<void()> callback) {
+    return impl_->icon_provider_changed.connect(std::move(callback));
+}
+
+auto Application::icon_generation() const -> std::uint64_t { return impl_->icon_generation; }
 
 IconProvider *Application::icon_provider() const { return impl_->icon_provider.get(); }
 
@@ -317,8 +331,10 @@ Icon Application::load_icon(std::string_view icon_name, int size, std::string_vi
         impl_->icon_cache[key] = icon;
     } else {
         spdlog::error("Failed loading {} size {}", icon_name, size);
-        // Negative cache: store an empty image so we don't try to load it again
-        impl_->icon_cache[key] = std::make_shared<ImageData>();
+        // Negative cache: a null entry, so a missing icon is looked up once and
+        // every later call returns null too -- not an empty image that passes
+        // `if (icon)` and draws nothing.
+        impl_->icon_cache[key] = nullptr;
     }
 
     return icon;
@@ -371,6 +387,10 @@ auto Application::resources_dir() const -> std::filesystem::path {
         return share;
     }
     return exe_dir;
+}
+
+auto Application::config_dir() const -> std::filesystem::path {
+    return Desktop::config_dir() / std::string(application_name());
 }
 
 void Application::post_to_main_thread(std::function<void()> fn) {

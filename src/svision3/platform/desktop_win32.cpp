@@ -10,6 +10,7 @@
 #define NOMINMAX
 #endif
 #include <shellapi.h>
+#include <shlobj.h>
 #include <windows.h>
 
 namespace svision3::Desktop {
@@ -185,6 +186,25 @@ auto move_to_trash(fs::path const &path) -> Result {
                        " to the recycle bin was cancelled");
     }
     return success();
+}
+
+static auto known_folder(REFKNOWNFOLDERID id) -> fs::path {
+    PWSTR path = nullptr;
+    auto result = fs::path{};
+    if (SUCCEEDED(SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, nullptr, &path)) && path) {
+        result = fs::path(path);
+    }
+    CoTaskMemFree(path);
+    return result;
+}
+
+auto home_dir() -> fs::path { return known_folder(FOLDERID_Profile); }
+
+auto config_dir() -> fs::path { return known_folder(FOLDERID_RoamingAppData); }
+
+auto is_hidden(fs::path const &path) -> bool {
+    auto attributes = GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_HIDDEN);
 }
 
 auto volumes() -> std::vector<Volume> {

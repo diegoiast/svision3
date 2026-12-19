@@ -3,8 +3,10 @@
 
 #pragma once
 
+#include "svision3/subscription.hpp"
 #include "svision3/window.hpp"
 #include <cassert>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -78,6 +80,15 @@ class Application {
     IconProvider *icon_provider() const;
     Icon load_icon(std::string_view icon_name, int size, std::string_view context = "actions");
 
+    // Fires after set_icon_provider() replaced the provider (an icon theme
+    // switch), once the icon cache is cleared and every window was asked to
+    // repaint. Anything holding Icons it loaded itself -- a model caching row
+    // icons, a Button given an Icon -- reloads them here.
+    [[nodiscard]] Subscription on_icon_provider_changed(std::function<void()> callback);
+    // Bumped by every set_icon_provider(). Lets a cache that can't subscribe
+    // (Command, say) notice that the Icon it holds came from an older provider.
+    auto icon_generation() const -> std::uint64_t;
+
     // Tries to configure the icon provider from the desktop's configured XDG
     // icon theme (read from GTK's gtk-icon-theme-name setting, falling back
     // to a desktop-environment heuristic from XDG_CURRENT_DESKTOP). Returns
@@ -101,6 +112,10 @@ class Application {
     // macOS app bundle, <prefix>/share/<application_name> for an installed Unix
     // program, otherwise the executable's own directory.
     auto resources_dir() const -> std::filesystem::path;
+
+    // Desktop::config_dir() / application_name(): where this application keeps
+    // its settings. Not created by this call.
+    auto config_dir() const -> std::filesystem::path;
 
   private:
     struct Impl;

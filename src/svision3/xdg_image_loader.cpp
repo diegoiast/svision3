@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Diego Iastrubni <diegoiast@gmail.com>
 
 #include "svision3/xdg_image_loader.hpp"
+#include "svision3/desktop.hpp"
 #include "svision3/platform.hpp"
 #include <algorithm>
 #include <fstream>
+#include <set>
 #include <spdlog/fmt/fmt.h>
 #include <spdlog/spdlog.h>
 #include <sstream>
@@ -44,6 +46,84 @@ auto XdgImageLoader::set_theme(std::string_view theme_name) -> void {
     } else {
         theme.reset();
     }
+    build_fallback_chain();
+}
+
+auto XdgImageLoader::add_search_path(std::filesystem::path const &dir) -> void {
+    extra_search_paths.push_back(dir);
+    build_fallback_chain();
+}
+
+auto XdgImageLoader::search_paths() const -> std::vector<std::filesystem::path> {
+    auto paths = extra_search_paths;
+    if (auto const *data_home = std::getenv("XDG_DATA_HOME"); data_home && *data_home) {
+        paths.push_back(std::filesystem::path(data_home) / "icons");
+    } else {
+        paths.push_back(Desktop::home_dir() / ".local" / "share" / "icons");
+    }
+    paths.push_back(Desktop::home_dir() / ".icons");
+    for (auto const &dir : xdg_dirs) {
+        paths.push_back(dir / "icons");
+    }
+    paths.push_back("themes");
+    return paths;
+}
+
+auto XdgImageLoader::installed_themes() const -> std::vector<std::string> {
+    auto names = std::set<std::string>{};
+    for (auto const &base : search_paths()) {
+        auto ec = std::error_code{};
+        for (auto it = std::filesystem::directory_iterator(base, ec);
+             !ec && it != std::filesystem::directory_iterator{}; it.increment(ec)) {
+            auto name = it->path().filename().string();
+            if (name == "hicolor" || names.contains(name)) {
+                continue;
+            }
+            auto index = it->path() / "index.theme";
+            if (!std::filesystem::exists(index, ec)) {
+                continue;
+            }
+            auto parsed = parse_index_theme(index.string());
+            if (parsed && !parsed->directories.empty()) {
+                names.insert(name);
+            }
+        }
+    }
+    return {names.begin(), names.end()};
+}
+
+auto XdgImageLoader::icon_path(std::string_view icon_name, int size, std::string_view context)
+    -> std::optional<std::filesystem::path> {
+    auto path = find_icon_path(icon_name, size, context);
+    if (!path) {
+        return std::nullopt;
+    }
+    return std::filesystem::path(*path);
+}
+
+auto XdgImageLoader::build_fallback_chain() -> void {
+    fallback_chain.clear();
+    if (!theme) {
+        return;
+    }
+    auto visited = std::set<std::string>{current_theme};
+    auto pending = theme->inherits;
+    // Breadth first, so a theme's own parents are searched before their parents.
+    for (auto i = size_t{0}; i < pending.size(); i++) {
+        auto name = pending[i];
+        if (!visited.insert(name).second) {
+            continue;
+        }
+        if (auto inherited = load_theme(name)) {
+            pending.insert(pending.end(), inherited->inherits.begin(), inherited->inherits.end());
+            fallback_chain.push_back(std::move(*inherited));
+        }
+    }
+    if (!visited.contains("hicolor")) {
+        if (auto hicolor = load_theme("hicolor")) {
+            fallback_chain.push_back(std::move(*hicolor));
+        }
+    }
 }
 
 auto XdgImageLoader::set_theme_path(std::filesystem::path const &dir) -> void {
@@ -62,34 +142,26 @@ auto XdgImageLoader::set_theme_path(std::filesystem::path const &dir) -> void {
         spdlog::warn("XdgImageLoader: could not load theme from {}",
                      std::filesystem::absolute(index_path).string());
     }
+    build_fallback_chain();
 }
 
 auto XdgImageLoader::theme_name() const -> std::string_view { return current_theme; }
 
 auto XdgImageLoader::load_theme(std::string_view theme_name) -> std::optional<IconTheme> {
-    for (const auto &base_dir : xdg_dirs) {
-        auto theme_dir = base_dir / "icons" / std::filesystem::path(theme_name);
+    for (auto const &base : search_paths()) {
+        auto theme_dir = base / std::filesystem::path(theme_name);
         auto theme_path = theme_dir / "index.theme";
-        if (std::filesystem::exists(theme_path)) {
-            spdlog::info("XdgImageLoader: loading theme '{}' from {}", theme_name,
-                         theme_path.string());
-            auto t = parse_index_theme(theme_path.string());
-            if (t) {
-                t->base_dir = theme_dir;
-                return t;
-            }
+        auto ec = std::error_code{};
+        if (!std::filesystem::exists(theme_path, ec)) {
+            continue;
         }
-        auto local_dir = std::filesystem::path("themes") / std::filesystem::path(theme_name);
-        auto local_path = local_dir / "index.theme";
-        if (std::filesystem::exists(local_path)) {
-            auto t = parse_index_theme(local_path.string());
-            if (t) {
-                t->name = theme_name;
-                t->base_dir = local_dir;
-                spdlog::info("XdgImageLoader: loading theme '{}' from {}", theme_name,
-                             std::filesystem::absolute(local_path).string());
-                return t;
-            }
+        auto t = parse_index_theme(theme_path.string());
+        if (t) {
+            spdlog::info("XdgImageLoader: loading theme '{}' from {}", theme_name,
+                         std::filesystem::absolute(theme_path).string());
+            t->name = theme_name;
+            t->base_dir = theme_dir;
+            return t;
         }
     }
     return std::nullopt;
@@ -275,17 +347,14 @@ auto XdgImageLoader::find_icon_path(std::string_view icon_name, int size, std::s
         return best_path.empty() ? std::nullopt : std::make_optional(best_path);
     };
 
-    // Try `name` across this theme and its inheritance chain.
+    // Try `name` across this theme and its fallbacks (inherited themes, hicolor).
     auto search_name = [&](std::string_view name) -> std::optional<std::string> {
         if (auto result = search_theme(*theme, name)) {
             return result;
         }
-        for (const auto &inherit_name : theme->inherits) {
-            auto inherit_theme = load_theme(inherit_name);
-            if (inherit_theme) {
-                if (auto result = search_theme(*inherit_theme, name)) {
-                    return result;
-                }
+        for (auto const &fallback : fallback_chain) {
+            if (auto result = search_theme(fallback, name)) {
+                return result;
             }
         }
         return std::nullopt;

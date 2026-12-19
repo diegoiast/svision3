@@ -394,7 +394,7 @@ if(APPLE)
     target_include_directories(svision3 PRIVATE
         src/svision3/platform/macos)
 elseif(WIN32)
-    target_link_libraries(svision3 PUBLIC user32 gdi32 msimg32 gdiplus opengl32 shlwapi usp10 shell32)
+    target_link_libraries(svision3 PUBLIC user32 gdi32 msimg32 gdiplus opengl32 shlwapi usp10 shell32 ole32 uuid)
     target_include_directories(svision3 PRIVATE src/svision3/platform/win32)
 elseif(UNIX)
     target_include_directories(svision3 PRIVATE ${stb_INCLUDE_DIRS})
@@ -701,6 +701,7 @@ add_executable(tests
     tests/test_mounts.cpp
     tests/test_message_box.cpp
     tests/test_desktop.cpp
+    tests/test_xdg_theme_lookup.cpp
     tests/test_new_image_api.cpp
     tests/test_painter_polygon.cpp
     tests/test_progress_bar.cpp

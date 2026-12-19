@@ -5,6 +5,7 @@
 
 #include "svision3/events.hpp"
 #include "svision3/image.hpp"
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <nlohmann/json_fwd.hpp>
@@ -105,6 +106,7 @@ class Command {
     std::string group_;
     std::string icon_;
     mutable Icon icon_image_;
+    mutable std::uint64_t icon_generation_ = 0;
     std::string shortcut_string_;
     Shortcut shortcut_;
     bool enabled_ = true;

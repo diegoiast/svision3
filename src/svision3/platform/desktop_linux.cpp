@@ -11,6 +11,7 @@
 #include <ctime>
 #include <dbus/dbus.h>
 #include <fcntl.h>
+#include <pwd.h>
 #include <spdlog/spdlog.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -326,6 +327,28 @@ auto move_to_trash(fs::path const &path) -> Result {
         return failure(absolute.string() + ": " + error);
     }
     return success();
+}
+
+auto home_dir() -> fs::path {
+    if (auto const *home = std::getenv("HOME"); home && *home) {
+        return home;
+    }
+    if (auto const *entry = getpwuid(getuid()); entry && entry->pw_dir) {
+        return entry->pw_dir;
+    }
+    return "/";
+}
+
+auto config_dir() -> fs::path {
+    if (auto const *config = std::getenv("XDG_CONFIG_HOME"); config && *config) {
+        return config;
+    }
+    return home_dir() / ".config";
+}
+
+auto is_hidden(fs::path const &path) -> bool {
+    auto name = path.filename().string();
+    return name.size() > 1 && name.front() == '.' && name != "..";
 }
 
 auto volumes() -> std::vector<Volume> {

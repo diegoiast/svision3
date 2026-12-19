@@ -165,8 +165,14 @@ void Command::set_icon(std::string icon) {
 }
 
 auto Command::icon_image() const -> Icon {
-    if (!icon_.empty() && !icon_image_) {
-        icon_image_ = Application::instance().load_icon(icon_, 16, "actions");
+    if (icon_.empty() || !Application::has_instance()) {
+        return icon_image_;
+    }
+    // Reload after an icon theme switch, not only the first time.
+    auto &app = Application::instance();
+    if (!icon_image_ || icon_generation_ != app.icon_generation()) {
+        icon_image_ = app.load_icon(icon_, 16, "actions");
+        icon_generation_ = app.icon_generation();
     }
     return icon_image_;
 }

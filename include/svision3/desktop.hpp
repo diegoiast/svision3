@@ -62,6 +62,18 @@ struct Volume {
 // system drive on Windows); pseudo and system mounts are left out.
 auto volumes() -> std::vector<Volume>;
 
+// The user's home directory.
+auto home_dir() -> std::filesystem::path;
+
+// The base directory for per-user settings, shared by all applications:
+// $XDG_CONFIG_HOME (or ~/.config), %APPDATA%, ~/Library/Application Support.
+// Application::config_dir() appends the application's name.
+auto config_dir() -> std::filesystem::path;
+
+// Whether a file manager should hide this item by default: a leading dot on
+// Unix (plus the "hidden" flag on macOS), the hidden attribute on Windows.
+auto is_hidden(std::filesystem::path const &path) -> bool;
+
 // Capacity and free space of the volume holding `path`.
 auto volume_space(std::filesystem::path const &path) -> std::optional<std::filesystem::space_info>;
 

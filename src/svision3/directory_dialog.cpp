@@ -6,6 +6,7 @@
 #include "svision3/button.hpp"
 #include "svision3/checkbox.hpp"
 #include "svision3/combobox.hpp"
+#include "svision3/desktop.hpp"
 #include "svision3/icon_grid.hpp"
 #include "svision3/label.hpp"
 #include "svision3/layout.hpp"
@@ -30,15 +31,6 @@
 namespace svision3 {
 
 namespace {
-
-static bool is_hidden(std::string const &name, std::string const &path) {
-#if defined(_WIN32)
-    DWORD attrs = GetFileAttributesA(path.c_str());
-    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_HIDDEN);
-#else
-    return name.starts_with('.');
-#endif
-}
 
 struct DirItem {
     std::string text;
@@ -162,7 +154,7 @@ static std::vector<TreeNode> build_tree_nodes(std::string const &path, int depth
             if (name == "." || name == "..") {
                 continue;
             }
-            if (!show_hidden && is_hidden(name, entry.path().string())) {
+            if (!show_hidden && Desktop::is_hidden(entry.path())) {
                 continue;
             }
 
@@ -455,7 +447,7 @@ class DirChooserWidget : public VBoxLayout {
                 if (name == "." || name == "..") {
                     continue;
                 }
-                if (!show_hidden_ && is_hidden(name, entry.path().string())) {
+                if (!show_hidden_ && Desktop::is_hidden(entry.path())) {
                     continue;
                 }
                 // Empty icon context on purpose: themes disagree on where
