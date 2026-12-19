@@ -50,6 +50,9 @@ class TextEdit : public ScrollableWidget {
     // FIXME add API to read using different encodings
     void set_text(std::string const &text);
 
+    void set_read_only(bool b);
+    bool is_read_only() const;
+
     TextEdit &set_highlight_current_line(bool enabled);
     bool highlight_current_line() const { return highlight_current_line_; }
 
@@ -115,6 +118,7 @@ class TextEdit : public ScrollableWidget {
     mutable size_t last_lines_count_ = 0;
     bool paste_available_ = false;
     bool highlight_current_line_ = false;
+    bool read_only_widget = false;
 };
 
 } // namespace svision3

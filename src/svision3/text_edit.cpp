@@ -147,6 +147,7 @@ TextEdit::TextEdit(std::string text) {
 nlohmann::json TextEdit::to_json() const {
     auto j = Widget::to_json();
     j["text"] = text();
+    j["readonly"] = read_only_widget;
     return j;
 }
 
@@ -154,6 +155,7 @@ void TextEdit::from_json(nlohmann::json const &j) {
     Widget::from_json(j);
     if (j.contains("text")) {
         set_text(j["text"]);
+        set_read_only(j["readonly"]);
     }
 }
 
@@ -204,6 +206,9 @@ void TextEdit::set_text(std::string const &text) {
         window_->request_redraw("text change");
     }
 }
+
+void TextEdit::set_read_only(bool b) { read_only_widget = b; }
+bool TextEdit::is_read_only() const { return this->read_only_widget; }
 
 TextEdit &TextEdit::set_highlight_current_line(bool enabled) {
     if (highlight_current_line_ == enabled) {
@@ -388,6 +393,9 @@ void TextEdit::move_cursor(Position p, bool extend_selection) {
 }
 
 void TextEdit::delete_selection() {
+    if (read_only_widget) {
+        return;
+    }
     if (!has_selection()) {
         return;
     }
@@ -467,6 +475,9 @@ std::string TextEdit::range_text(Position start, Position end) const {
 }
 
 void TextEdit::insert_text_raw(std::string_view t, Position at) {
+    if (read_only_widget) {
+        return;
+    }
     cursor_ = anchor_ = at;
     for (auto i = 0; i < (int)t.size(); i++) {
         if (t[i] == '\n' || t[i] == '\r') {
@@ -487,6 +498,9 @@ void TextEdit::insert_text_raw(std::string_view t, Position at) {
 }
 
 void TextEdit::delete_range_raw(Position start, Position end) {
+    if (read_only_widget) {
+        return;
+    }
     if (start == end) {
         return;
     }
@@ -496,6 +510,9 @@ void TextEdit::delete_range_raw(Position start, Position end) {
 }
 
 void TextEdit::insert_text(std::string_view t) {
+    if (read_only_widget) {
+        return;
+    }
     auto old_cursor = cursor_;
     auto insert_pos = has_selection() ? sel_start() : cursor_;
     auto sel_e = has_selection() ? sel_end() : cursor_;
@@ -698,22 +715,30 @@ void TextEdit::sync_commands() {
     auto has_sel = has_selection();
     auto not_empty = lines_.size() > 1 || !lines_[0].empty();
     select_all_cmd->set_enabled(not_empty);
-    cut_cmd->set_enabled(has_sel);
     copy_cmd->set_enabled(has_sel);
-    paste_cmd->set_enabled(paste_available_);
 
-    undo_cmd->set_enabled(undo_stack_.can_undo());
-    if (undo_stack_.can_undo()) {
-        undo_cmd->set_tooltip("Undo " + undo_stack_.undo_text());
-    } else {
+    if (read_only_widget) {
+        cut_cmd->set_enabled(false);
+        undo_cmd->set_enabled(false);
         undo_cmd->set_tooltip("Undo");
-    }
-
-    redo_cmd->set_enabled(undo_stack_.can_redo());
-    if (undo_stack_.can_redo()) {
-        redo_cmd->set_tooltip("Redo " + undo_stack_.redo_text());
-    } else {
+        redo_cmd->set_enabled(false);
         redo_cmd->set_tooltip("Redo");
+    } else {
+        cut_cmd->set_enabled(has_sel);
+        paste_cmd->set_enabled(paste_available_);
+        undo_cmd->set_enabled(undo_stack_.can_undo());
+        if (undo_stack_.can_undo()) {
+            undo_cmd->set_tooltip("Undo " + undo_stack_.undo_text());
+        } else {
+            undo_cmd->set_tooltip("Undo");
+        }
+
+        redo_cmd->set_enabled(undo_stack_.can_redo());
+        if (undo_stack_.can_redo()) {
+            redo_cmd->set_tooltip("Redo " + undo_stack_.redo_text());
+        } else {
+            redo_cmd->set_tooltip("Redo");
+        }
     }
 }
 
