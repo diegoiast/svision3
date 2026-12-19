@@ -1329,11 +1329,16 @@ void Window::handle_key(KeyEvent const &event) {
         return;
     }
 
+    // Tab moves focus only when nothing on the focus path wants it: the focused
+    // widget (TextEdit indents), one of its parents (a container switching panes)
+    // or a window command (Ctrl+Tab switches tabs in most applications). An
+    // unclaimed Ctrl+Tab still moves focus, which is how focus leaves a TextEdit.
+    // The tree-wide shortcut search below is skipped: an unfocused widget there
+    // must not be able to take Tab away from focus traversal.
     if (event.type == KeyEvent::Type::Press && event.key == Key::Tab) {
-        if (focused_widget_ && focused_widget_->dispatch_key_event(event)) {
-            return;
+        if (!dispatch_to_focus_chain(event) && !dispatch_to_commands(event)) {
+            focus_next(event.shift);
         }
-        focus_next(event.shift);
         request_redraw("event");
         return;
     }
@@ -1366,24 +1371,12 @@ void Window::handle_key(KeyEvent const &event) {
         }
     }
 
-    // Check focused widget and its parents FIRST
-    if (focused_widget_) {
-        auto w = focused_widget_;
-        while (w) {
-            if (w->dispatch_key_event(event)) {
-                return;
-            }
-            w = w->parent();
-        }
+    if (dispatch_to_focus_chain(event)) {
+        return;
     }
-
-    // Try global commands LAST
-    for (auto const &cmd : global_commands_) {
-        if (cmd->matches_key_event(event)) {
-            cmd->execute();
-            request_redraw("event");
-            return;
-        }
+    if (dispatch_to_commands(event)) {
+        request_redraw("event");
+        return;
     }
 
     // If focused widget didn't handle it, or nothing is focused,
@@ -1399,6 +1392,25 @@ void Window::handle_key(KeyEvent const &event) {
             return;
         }
     }
+}
+
+bool Window::dispatch_to_focus_chain(KeyEvent const &event) {
+    for (auto w = focused_widget_; w; w = w->parent()) {
+        if (w->dispatch_key_event(event)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Window::dispatch_to_commands(KeyEvent const &event) {
+    for (auto const &cmd : global_commands_) {
+        if (cmd->matches_key_event(event)) {
+            cmd->execute();
+            return true;
+        }
+    }
+    return false;
 }
 
 bool Window::dispatch_key_event_recursive(Widget *w, KeyEvent const &event) {

@@ -716,6 +716,7 @@ add_executable(tests
     tests/test_command_source.cpp
     tests/test_plugin.cpp
     tests/test_tab_key_navigation.cpp
+    tests/test_window_tab_key.cpp
     tests/test_table_view.cpp
     tests/test_text_edit.cpp
     tests/test_toast.cpp
