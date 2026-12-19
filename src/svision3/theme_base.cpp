@@ -102,7 +102,8 @@ Palette BaseTheme::default_palette(ColorScheme scheme) const {
 
 void BaseTheme::draw_button(Painter &painter, Rect const &rect, std::string_view text,
                             Icon const &icon, WidgetState const &state, bool flat,
-                            std::optional<Color> background) const {
+                            std::optional<Color> background,
+                            std::optional<Color> text_color) const {
     auto &style = this->style;
     auto hovered = state.interaction == ButtonState::Hovered ||
                    state.interaction == ButtonState::ClickedInside;
@@ -163,6 +164,11 @@ void BaseTheme::draw_button(Painter &painter, Rect const &rect, std::string_view
             border_c = palette.accent;
         }
         text_c = enabled ? palette.text : palette.text_disabled;
+    }
+    // A caller's text color (a warning, say) wins over the contrast picked
+    // above; disabled still fades it, so the state stays readable.
+    if (text_color) {
+        text_c = enabled ? *text_color : text_color->with_alpha(0.5f);
     }
     if (show_full_frame) {
         auto use_shadow = style.button.bottom_shadow && !hovered && !pressed;

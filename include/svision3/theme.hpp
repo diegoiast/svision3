@@ -241,7 +241,8 @@ class Theme {
   public:
     virtual void draw_button(Painter &painter, Rect const &rect, std::string_view text,
                              Icon const &icon, WidgetState const &state, bool flat,
-                             std::optional<Color> background = std::nullopt) const = 0;
+                             std::optional<Color> background = std::nullopt,
+                             std::optional<Color> text_color = std::nullopt) const = 0;
     virtual void draw_checkbox(Painter &painter, Rect const &rect, std::string_view text,
                                CheckState check_state, WidgetState const &state) const = 0;
     virtual void draw_radio_button(Painter &painter, Rect const &rect, std::string_view text,

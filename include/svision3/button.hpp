@@ -45,6 +45,13 @@ class Button : public Widget, public Fluent<Button> {
         return *this;
     }
     const std::optional<Margins> &get_padding() const { return padding_override_; }
+    // Draws the text in `color` instead of the theme's, e.g. the palette's
+    // warning color for a status button that needs attention. Take it from
+    // the palette, not a fixed value, and set it again when the theme changes:
+    // the button keeps the color it was given. nullopt restores the default.
+    // The face is set with Widget::set_background_color().
+    Button &set_text_color(std::optional<Color> color);
+    std::optional<Color> const &text_color() const { return text_color_; }
     Button &set_flat(bool f);
     bool is_flat() const { return flat_; }
     Button &set_checkable(bool c);
@@ -101,6 +108,7 @@ class Button : public Widget, public Fluent<Button> {
     int auto_repeat_timer_id_ = 0;
     ButtonStateHandler state_handler_;
     std::optional<Margins> padding_override_;
+    std::optional<Color> text_color_;
 };
 
 } // namespace svision3

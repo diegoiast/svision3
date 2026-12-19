@@ -230,7 +230,8 @@ void Button::paint(Painter &painter) {
         .window_active = window_ ? window_->is_active() : true,
         .checked = checked_,
     };
-    Theme::current().draw_button(painter, rect, text_, icon_, wstate, flat_, background_color_);
+    Theme::current().draw_button(painter, rect, text_, icon_, wstate, flat_, background_color_,
+                                 text_color_);
     if (menu_) {
         Theme::current().draw_menu_indicator(painter, rect, is_enabled());
     }
@@ -249,6 +250,14 @@ bool Button::trigger_mnemonic(std::string_view key) {
         fire_click();
     }
     return true;
+}
+
+Button &Button::set_text_color(std::optional<Color> color) {
+    text_color_ = color;
+    if (window_) {
+        window_->request_redraw("button text color");
+    }
+    return *this;
 }
 
 Button &Button::set_flat(bool f) {

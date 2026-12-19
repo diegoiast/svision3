@@ -674,6 +674,7 @@ add_executable(tests
     tests/test_text_layout.cpp
     tests/test_button.cpp
     tests/test_button_serialization.cpp
+    tests/test_button_text_color.cpp
     tests/test_catalog.cpp
     tests/test_checkbox.cpp
     tests/test_command.cpp
