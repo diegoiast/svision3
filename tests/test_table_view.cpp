@@ -453,3 +453,239 @@ TEST_CASE("TableView row tooltip clears when the mouse leaves the widget", "[tab
     REQUIRE(tv.handle_mouse(leave) == true);
     REQUIRE(tv.tooltip().empty());
 }
+
+static auto press_key(TableView &tv, Key key, bool shift = false) -> bool {
+    auto ev = KeyEvent{};
+    ev.type = KeyEvent::Type::Press;
+    ev.key = key;
+    ev.shift = shift;
+    return tv.handle_key(ev);
+}
+
+static auto type_text(TableView &tv, std::string text) -> bool {
+    auto ev = KeyEvent{};
+    ev.type = KeyEvent::Type::Press;
+    ev.text = std::move(text);
+    return tv.handle_key(ev);
+}
+
+static auto make_focused_table(std::shared_ptr<ItemModel> model) -> std::unique_ptr<TableView> {
+    auto tv = std::make_unique<TableView>(std::move(model));
+    tv->set_rect({0, 0, 300, 300});
+    tv->set_focused(true);
+    return tv;
+}
+
+TEST_CASE("TableView arrow keys notify the selection once per move", "[tableview]") {
+    auto tv = make_focused_table(make_model());
+    auto selection_calls = 0;
+    auto cursor_calls = 0;
+    tv->on_selection_changed = [&](std::optional<size_t>) { selection_calls++; };
+    tv->on_cursor_changed = [&](std::optional<size_t>) { cursor_calls++; };
+
+    REQUIRE(press_key(*tv, Key::Down));
+    REQUIRE(tv->selected_row() == size_t{0});
+    REQUIRE(selection_calls == 1);
+    REQUIRE(cursor_calls == 1);
+
+    REQUIRE(press_key(*tv, Key::End));
+    REQUIRE(tv->selected_row() == size_t{4});
+    REQUIRE(tv->selection() == std::set<size_t>{4});
+    REQUIRE(selection_calls == 2);
+    REQUIRE(cursor_calls == 2);
+}
+
+TEST_CASE("TableView independent cursor keeps the marks", "[tableview]") {
+    auto tv = make_focused_table(make_model());
+    tv->set_multi_select(true);
+    tv->set_selection_follows_cursor(false);
+    tv->set_cursor_row(size_t{0});
+
+    auto selection_calls = 0;
+    auto cursors = std::vector<std::optional<size_t>>{};
+    tv->on_selection_changed = [&](std::optional<size_t>) { selection_calls++; };
+    tv->on_cursor_changed = [&](std::optional<size_t> row) { cursors.push_back(row); };
+
+    SECTION("plain moves don't touch the selection") {
+        tv->set_selection({3});
+        selection_calls = 0;
+        press_key(*tv, Key::Down);
+        press_key(*tv, Key::Down);
+        REQUIRE(tv->cursor_row() == size_t{2});
+        REQUIRE(tv->selection() == std::set<size_t>{3});
+        REQUIRE(selection_calls == 0);
+        REQUIRE(cursors == std::vector<std::optional<size_t>>{1, 2});
+    }
+
+    SECTION("shift+move marks the rows passed") {
+        press_key(*tv, Key::Down, true);
+        press_key(*tv, Key::Down, true);
+        REQUIRE(tv->cursor_row() == size_t{2});
+        REQUIRE(tv->selection() == std::set<size_t>{0, 1, 2});
+        REQUIRE(selection_calls == 2);
+    }
+
+    SECTION("select_all, set_selection and clear_selection leave the cursor alone") {
+        tv->set_cursor_row(size_t{2});
+        tv->select_all();
+        REQUIRE(tv->selection().size() == 5);
+        REQUIRE(tv->cursor_row() == size_t{2});
+        tv->set_selection({0, 4});
+        REQUIRE(tv->cursor_row() == size_t{2});
+        tv->clear_selection();
+        REQUIRE(tv->selection().empty());
+        REQUIRE(tv->cursor_row() == size_t{2});
+    }
+}
+
+TEST_CASE("TableView independent cursor mouse clicks", "[tableview]") {
+    auto model = make_model();
+    TableView tv(model);
+    tv.set_rect({0, 0, 300, 300});
+    tv.set_multi_select(true);
+    tv.set_selection_follows_cursor(false);
+    tv.set_row_tooltip_provider([](size_t row) -> std::string { return std::to_string(row); });
+    auto row0_y = move_to_first_row(tv);
+    tv.set_row_tooltip_provider(nullptr);
+
+    tv.set_selection({4});
+    auto press = MouseEvent{};
+    press.type = MouseEvent::Type::Press;
+    press.position = {10, row0_y};
+    tv.handle_mouse(press);
+    REQUIRE(tv.cursor_row() == size_t{0});
+    REQUIRE(tv.selection() == std::set<size_t>{4});
+
+    press.ctrl = true;
+    tv.handle_mouse(press);
+    REQUIRE(tv.selection() == std::set<size_t>{0, 4});
+    tv.handle_mouse(press);
+    REQUIRE(tv.selection() == std::set<size_t>{4});
+}
+
+TEST_CASE("TableView set_cursor_row and ensure_row_visible", "[tableview]") {
+    auto rows = std::vector<std::vector<std::string>>{};
+    for (auto i = 0; i < 200; i++) {
+        rows.push_back({std::to_string(i)});
+    }
+    auto model = std::make_shared<StringTableModel>(std::vector<std::string>{"N"}, rows);
+    TableView tv(model);
+    tv.set_rect({0, 0, 300, 200});
+    tv.set_selection({1, 2});
+
+    tv.set_cursor_row(size_t{150});
+    REQUIRE(tv.cursor_row() == size_t{150});
+    REQUIRE(tv.selection() == std::set<size_t>{1, 2});
+    REQUIRE(tv.scroll_y() > 0.0f);
+
+    tv.ensure_row_visible(0);
+    REQUIRE(tv.scroll_y() == 0.0f);
+
+    tv.set_cursor_row(size_t{3}, false);
+    REQUIRE(tv.selection() == std::set<size_t>{3});
+
+    tv.set_cursor_row(size_t{999});
+    REQUIRE(tv.cursor_row() == size_t{3});
+}
+
+TEST_CASE("TableView external sort mode leaves the rows to the model", "[tableview]") {
+    auto model = make_model();
+    TableView tv(model);
+    tv.set_rect({0, 0, 300, 300});
+    tv.set_sort_mode(TableView::SortMode::External);
+    tv.set_selection({1, 3});
+
+    auto requested = std::vector<std::pair<int, SortOrder>>{};
+    tv.on_sort_requested = [&](int col, SortOrder order) { requested.emplace_back(col, order); };
+    tv.set_row_tooltip_provider(
+        [model](size_t row) -> std::string { return model->cell_text(row, 0); });
+
+    auto release = MouseEvent{};
+    release.type = MouseEvent::Type::Release;
+    release.position = {5, 5};
+    tv.handle_mouse(release);
+    tv.handle_mouse(release);
+
+    REQUIRE(requested.size() == 2);
+    REQUIRE(requested[1].second == SortOrder::Descending);
+    REQUIRE(tv.sort_column() == 0);
+    REQUIRE(tv.sort_order() == SortOrder::Descending);
+    REQUIRE(tv.selection() == std::set<size_t>{1, 3});
+
+    // Descending by name would put "Eve" first if the view sorted.
+    move_to_first_row(tv, 5);
+    REQUIRE(tv.tooltip() == "Alice");
+}
+
+TEST_CASE("TableView set_sort_indicator", "[tableview]") {
+    auto model = make_model();
+    TableView tv(model);
+    tv.set_rect({0, 0, 300, 300});
+    tv.set_row_tooltip_provider(
+        [model](size_t row) -> std::string { return model->cell_text(row, 0); });
+
+    tv.set_sort_indicator(0, SortOrder::Descending);
+    REQUIRE(tv.sort_column() == 0);
+    move_to_first_row(tv, 5);
+    REQUIRE(tv.tooltip() == "Eve");
+
+    tv.set_sort_indicator(7, SortOrder::Ascending);
+    REQUIRE(tv.sort_column() == -1);
+    REQUIRE(tv.sort_order() == SortOrder::None);
+}
+
+TEST_CASE("TableView keyboard search", "[tableview]") {
+    auto model = std::make_shared<StringTableModel>(
+        std::vector<std::string>{"Name"},
+        std::vector<std::vector<std::string>>{
+            {"alpha"}, {"Beta"}, {"bravo"}, {"charlie"}, {"Bob"}});
+    auto tv = make_focused_table(model);
+
+    REQUIRE_FALSE(type_text(*tv, "b"));
+    tv->set_keyboard_search(true);
+
+    REQUIRE(type_text(*tv, "b"));
+    REQUIRE(tv->cursor_row() == size_t{1});
+    REQUIRE(type_text(*tv, "o"));
+    REQUIRE(tv->cursor_row() == size_t{4});
+
+    SECTION("a leading space is left to the application") {
+        auto fresh = make_focused_table(model);
+        fresh->set_keyboard_search(true);
+        REQUIRE_FALSE(type_text(*fresh, " "));
+    }
+
+    SECTION("no match keeps the cursor") {
+        REQUIRE(type_text(*tv, "z"));
+        REQUIRE(tv->cursor_row() == size_t{4});
+    }
+}
+
+TEST_CASE("TableView on_row_pressed can consume a press", "[tableview]") {
+    auto model = make_model();
+    TableView tv(model);
+    tv.set_rect({0, 0, 300, 300});
+    tv.set_row_tooltip_provider([](size_t row) -> std::string { return std::to_string(row); });
+    auto row0_y = move_to_first_row(tv);
+
+    auto pressed = std::optional<size_t>{};
+    auto button = -1;
+    tv.on_row_pressed = [&](size_t row, MouseEvent const &event) {
+        pressed = row;
+        button = event.button;
+        return event.button == 2;
+    };
+
+    auto press = MouseEvent{};
+    press.type = MouseEvent::Type::Press;
+    press.button = 2;
+    press.position = {10, row0_y};
+    REQUIRE(tv.handle_mouse(press));
+    REQUIRE(pressed == size_t{0});
+    REQUIRE(button == 2);
+    REQUIRE_FALSE(tv.selected_row().has_value());
+
+    press.button = 0;
+    tv.handle_mouse(press);
+    REQUIRE(tv.selected_row() == size_t{0});
+}

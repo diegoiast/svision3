@@ -6,6 +6,8 @@
 #include "svision3/theme.hpp"
 #include "svision3/window.hpp"
 #include <algorithm>
+#include <cctype>
+#include <chrono>
 #include <nlohmann/json.hpp>
 #include <numeric>
 
@@ -72,7 +74,7 @@ TableView &TableView::set_model(std::shared_ptr<ItemModel> model) {
     column_widths_.clear();
     sort_indices_.clear();
     selection_.clear();
-    anchor_row_ = cursor_row_ = hovered_row_ = std::nullopt;
+    anchor_row_ = cursor_row_ = hovered_row_ = notified_cursor_row_ = std::nullopt;
     scroll_y_ = scroll_x_ = 0;
     sort_column_ = -1;
     sort_order_ = SortOrder::None;
@@ -123,7 +125,7 @@ void TableView::rebuild_sort_index() {
     sort_indices_.resize(n);
     std::iota(sort_indices_.begin(), sort_indices_.end(), size_t{0});
 
-    if (sort_column_ < 0 || sort_order_ == SortOrder::None) {
+    if (sort_mode_ == SortMode::External || sort_column_ < 0 || sort_order_ == SortOrder::None) {
         return;
     }
 
@@ -188,6 +190,41 @@ void TableView::update_row_tooltip() {
 
 TableView &TableView::set_row_context_menu_handler(RowContextMenuHandler handler) {
     row_context_menu_handler_ = std::move(handler);
+    return *this;
+}
+
+TableView &TableView::set_sort_mode(SortMode mode) {
+    if (sort_mode_ == mode) {
+        return *this;
+    }
+    sort_mode_ = mode;
+    rebuild_sort_index();
+    if (window()) {
+        window()->request_redraw("table sort mode");
+    }
+    return *this;
+}
+
+TableView &TableView::set_sort_indicator(int column, SortOrder order) {
+    auto ncols = model_ ? static_cast<int>(model_->column_count()) : 0;
+    if (column < 0 || column >= ncols || order == SortOrder::None) {
+        sort_column_ = -1;
+        sort_order_ = SortOrder::None;
+    } else {
+        sort_column_ = column;
+        sort_order_ = order;
+    }
+    rebuild_sort_index();
+    if (window()) {
+        window()->request_redraw("table sort indicator");
+    }
+    return *this;
+}
+
+TableView &TableView::set_keyboard_search(bool enabled, int column) {
+    keyboard_search_ = enabled;
+    keyboard_search_column_ = column;
+    search_prefix_.clear();
     return *this;
 }
 
@@ -334,6 +371,11 @@ TableView &TableView::set_selected_row(std::optional<size_t> row) {
 
 TableView &TableView::set_selection(std::set<size_t> rows) {
     selection_ = std::move(rows);
+    // Marks and the cursor are independent here: marking rows must not move it.
+    if (!selection_follows_cursor_) {
+        notify_selection();
+        return *this;
+    }
     if (!selection_.empty()) {
         anchor_row_ = *selection_.begin();
         cursor_row_ = *selection_.rbegin();
@@ -353,6 +395,10 @@ TableView &TableView::select_all() {
     for (auto i = size_t{0}; i < n; i++) {
         selection_.insert(i);
     }
+    if (!selection_follows_cursor_) {
+        notify_selection();
+        return *this;
+    }
     anchor_row_ = size_t{0};
     cursor_row_ = n > 0 ? std::optional<size_t>{n - 1} : std::nullopt;
     notify_selection();
@@ -361,9 +407,95 @@ TableView &TableView::select_all() {
 
 TableView &TableView::clear_selection() {
     selection_.clear();
-    anchor_row_ = cursor_row_ = std::nullopt;
+    if (selection_follows_cursor_) {
+        anchor_row_ = cursor_row_ = std::nullopt;
+    }
     notify_selection();
     return *this;
+}
+
+TableView &TableView::set_selection_follows_cursor(bool follows) {
+    selection_follows_cursor_ = follows;
+    if (window()) {
+        window()->request_redraw("table cursor mode");
+    }
+    return *this;
+}
+
+TableView &TableView::set_cursor_row(std::optional<size_t> row, bool keep_selection) {
+    if (!model_) {
+        return *this;
+    }
+    if (row && *row >= model_->row_count()) {
+        return *this;
+    }
+    if (!keep_selection) {
+        set_selected_row(row);
+        if (row) {
+            ensure_row_visible(*row);
+        }
+        return *this;
+    }
+    cursor_row_ = row;
+    anchor_row_ = row;
+    if (row) {
+        ensure_row_visible(*row);
+    }
+    notify_cursor();
+    if (window()) {
+        window()->request_redraw("table cursor");
+    }
+    return *this;
+}
+
+TableView &TableView::ensure_row_visible(size_t row) {
+    if (!model_ || row >= model_->row_count()) {
+        return *this;
+    }
+    scroll_to_row(row);
+    if (window()) {
+        window()->request_redraw("table scroll");
+    }
+    return *this;
+}
+
+void TableView::move_cursor(size_t row, bool extend) {
+    auto previous_selection = selection_;
+    if (selection_follows_cursor_) {
+        if (multi_select_ && extend) {
+            if (!anchor_row_) {
+                anchor_row_ = row;
+            }
+            cursor_row_ = row;
+            select_range_from_anchor();
+        } else {
+            selection_ = {row};
+            anchor_row_ = row;
+            cursor_row_ = row;
+        }
+    } else {
+        if (multi_select_ && extend) {
+            // Shift+move marks every row it passes, the one it leaves included.
+            auto from = cursor_row_.value_or(row);
+            for (auto i = std::min(from, row); i <= std::max(from, row); i++) {
+                selection_.insert(i);
+            }
+        }
+        cursor_row_ = row;
+        anchor_row_ = row;
+    }
+    scroll_to_row(row);
+
+    // In the classic mode every move is a selection change (listeners use it as
+    // "current row changed"); in the independent mode only real mark changes are.
+    if (selection_follows_cursor_ || selection_ != previous_selection) {
+        notify_selection();
+    } else {
+        notify_cursor();
+    }
+    if (window()) {
+        window()->request_redraw("table cursor");
+    }
 }
 
 void TableView::select_range_from_anchor() {
@@ -400,6 +532,18 @@ void TableView::notify_selection() {
     if (on_selection_changed) {
         on_selection_changed(cursor_row_ ? std::optional<size_t>{model_row(*cursor_row_)}
                                          : std::nullopt);
+    }
+    notify_cursor();
+}
+
+void TableView::notify_cursor() {
+    if (notified_cursor_row_ == cursor_row_) {
+        return;
+    }
+    notified_cursor_row_ = cursor_row_;
+    if (on_cursor_changed) {
+        on_cursor_changed(cursor_row_ ? std::optional<size_t>{model_row(*cursor_row_)}
+                                      : std::nullopt);
     }
 }
 
@@ -581,7 +725,11 @@ void TableView::paint(Painter &painter) {
         auto mr = model_row(i);
         auto ry = body_clip.y + rh * static_cast<float>(i) - scroll_y_;
         auto selected = is_selected(i);
-        auto hovered = (hovered_row_ == i) && !selected;
+        // With an independent cursor, the cursor row takes the hover look and the
+        // mouse hover is not shown, so the two can't be confused.
+        auto is_cursor = !selection_follows_cursor_ && cursor_row_ == i;
+        auto hovered =
+            selection_follows_cursor_ ? (hovered_row_ == i) && !selected : is_cursor && !selected;
         auto alt_row = alternating_ && (i % 2 == 1);
 
         auto cx = vr.x - scroll_x_;
@@ -603,6 +751,9 @@ void TableView::paint(Painter &painter) {
                 painter.pop_clip();
             }
             cx += cw;
+        }
+        if (is_cursor && is_focused()) {
+            theme.draw_focus_ring(painter, {vr.x + 1, ry + 1, vr.width - 2, rh - 2}, 0.0f);
         }
     }
     painter.pop_clip(); // body
@@ -698,18 +849,50 @@ bool TableView::handle_mouse(MouseEvent const &event) {
             return false;
         }
 
+        if (on_row_pressed && on_row_pressed(model_row(*row), event)) {
+            return true;
+        }
+
         if (event.button == 1 && row_context_menu_handler_) {
-            selection_.clear();
-            selection_.insert(*row);
-            anchor_row_ = row;
-            cursor_row_ = row;
-            notify_selection();
+            if (selection_follows_cursor_) {
+                selection_.clear();
+                selection_.insert(*row);
+                anchor_row_ = row;
+                cursor_row_ = row;
+                notify_selection();
+            } else {
+                set_cursor_row(row);
+            }
             row_context_menu_handler_(model_row(*row), map_to_window(event.position));
             return true;
         }
 
         auto toggle_mod = event.super || event.ctrl;
-        if (multi_select_ && event.shift && anchor_row_) {
+        if (!selection_follows_cursor_) {
+            auto previous_selection = selection_;
+            if (multi_select_ && event.shift) {
+                auto from = cursor_row_.value_or(*row);
+                for (auto i = std::min(from, *row); i <= std::max(from, *row); i++) {
+                    selection_.insert(i);
+                }
+            } else if (multi_select_ && toggle_mod) {
+                if (is_selected(*row)) {
+                    selection_.erase(*row);
+                } else {
+                    selection_.insert(*row);
+                }
+            }
+            cursor_row_ = row;
+            anchor_row_ = row;
+            if (selection_ != previous_selection) {
+                notify_selection();
+            } else {
+                notify_cursor();
+            }
+            if (window()) {
+                window()->request_redraw("table click");
+            }
+        } else if (multi_select_ && event.shift && anchor_row_) {
             cursor_row_ = row;
             select_range_from_anchor();
             notify_selection();
@@ -747,11 +930,20 @@ bool TableView::handle_mouse(MouseEvent const &event) {
                     sort_column_ = col;
                     sort_order_ = SortOrder::Ascending;
                 }
-                selection_.clear();
-                anchor_row_ = cursor_row_ = std::nullopt;
-                rebuild_sort_index();
+                // Re-sorting inside the view puts different rows behind the same
+                // display indices, so the selection would point at the wrong rows.
+                // An external sort leaves that to the model's owner.
+                if (sort_mode_ == SortMode::View) {
+                    selection_.clear();
+                    anchor_row_ = cursor_row_ = std::nullopt;
+                    rebuild_sort_index();
+                    notify_selection();
+                }
                 if (on_sort_requested) {
                     on_sort_requested(sort_column_, sort_order_);
+                }
+                if (window()) {
+                    window()->request_redraw("table sort");
                 }
             }
             return true;
@@ -770,107 +962,47 @@ bool TableView::handle_key(KeyEvent const &event) {
         return false;
     }
 
-    // FIXME: convert to switch
-    if (event.key == Key::Down) {
-        auto next = cursor_row_ ? std::min(*cursor_row_ + 1, n - 1) : size_t{0};
-        if (multi_select_ && event.shift) {
-            if (!anchor_row_) {
-                anchor_row_ = next;
-            }
-            cursor_row_ = next;
-            select_range_from_anchor();
-        } else {
-            set_selected_row(next);
+    auto page = [this] {
+        auto bw = Theme::current().style.border_width;
+        return std::max(size_t{1}, static_cast<size_t>((rect_.height - bw * 2) / row_height()));
+    };
+
+    auto target = std::optional<size_t>{};
+    switch (event.key) {
+    case Key::Down:
+        target = cursor_row_ ? std::min(*cursor_row_ + 1, n - 1) : size_t{0};
+        break;
+    case Key::Up:
+        target = (cursor_row_ && *cursor_row_ > 0) ? *cursor_row_ - 1 : size_t{0};
+        break;
+    case Key::Home:
+        target = size_t{0};
+        break;
+    case Key::End:
+        target = n - 1;
+        break;
+    // A page key carrying Ctrl/Alt/Super is not ours: Ctrl+PageUp/PageDown
+    // belongs to whatever is holding this table (a TabWidget switching tabs,
+    // typically), and the event only reaches it if we decline it here. Plain
+    // and shifted PageUp/PageDown still move by a page -- Shift is our own,
+    // and extends the selection rather than forming a chord.
+    case Key::PageDown:
+        if (event.has_accel_modifier()) {
+            return false;
         }
-        scroll_to_row(*cursor_row_);
-        notify_selection();
-        return true;
+        target = cursor_row_ ? std::min(*cursor_row_ + page(), n - 1) : size_t{0};
+        break;
+    case Key::PageUp:
+        if (event.has_accel_modifier()) {
+            return false;
+        }
+        target = (cursor_row_ && *cursor_row_ >= page()) ? *cursor_row_ - page() : size_t{0};
+        break;
+    default:
+        break;
     }
-    if (event.key == Key::Up) {
-        auto next = (cursor_row_ && *cursor_row_ > 0) ? *cursor_row_ - 1 : size_t{0};
-        if (multi_select_ && event.shift) {
-            if (!anchor_row_) {
-                anchor_row_ = next;
-            }
-            cursor_row_ = next;
-            select_range_from_anchor();
-        } else {
-            set_selected_row(next);
-        }
-        scroll_to_row(*cursor_row_);
-        notify_selection();
-        return true;
-    } else if (event.key == Key::Home) {
-        if (multi_select_ && event.shift) {
-            if (!anchor_row_) {
-                anchor_row_ = size_t{0};
-            }
-            cursor_row_ = size_t{0};
-            select_range_from_anchor();
-            notify_selection();
-        } else {
-            set_selected_row(size_t{0});
-        }
-        scroll_to_row(0);
-        return true;
-    } else if (event.key == Key::End) {
-        auto last = n - 1;
-        if (multi_select_ && event.shift) {
-            if (!anchor_row_) {
-                anchor_row_ = last;
-            }
-            cursor_row_ = last;
-            select_range_from_anchor();
-            notify_selection();
-        } else {
-            set_selected_row(last);
-        }
-        scroll_to_row(last);
-        return true;
-        // A page key carrying Ctrl/Alt/Super is not ours: Ctrl+PageUp/PageDown
-        // belongs to whatever is holding this table (a TabWidget switching tabs,
-        // typically), and the event only reaches it if we decline it here. Plain
-        // and shifted PageUp/PageDown still move the selection by a page -- Shift
-        // is our own, and extends the selection rather than forming a chord.
-    } else if (event.key == Key::PageDown) {
-        if (event.has_accel_modifier()) {
-            return false;
-        }
-        auto bw = Theme::current().style.border_width;
-        auto page =
-            std::max(size_t{1}, static_cast<size_t>((rect_.height - bw * 2) / row_height()));
-        auto next = cursor_row_ ? std::min(*cursor_row_ + page, n - 1) : size_t{0};
-        if (multi_select_ && event.shift) {
-            if (!anchor_row_) {
-                anchor_row_ = next;
-            }
-            cursor_row_ = next;
-            select_range_from_anchor();
-            notify_selection();
-        } else {
-            set_selected_row(next);
-        }
-        scroll_to_row(*cursor_row_);
-        return true;
-    } else if (event.key == Key::PageUp) {
-        if (event.has_accel_modifier()) {
-            return false;
-        }
-        auto bw = Theme::current().style.border_width;
-        auto page =
-            std::max(size_t{1}, static_cast<size_t>((rect_.height - bw * 2) / row_height()));
-        auto next = (cursor_row_ && *cursor_row_ >= page) ? *cursor_row_ - page : size_t{0};
-        if (multi_select_ && event.shift) {
-            if (!anchor_row_) {
-                anchor_row_ = next;
-            }
-            cursor_row_ = next;
-            select_range_from_anchor();
-            notify_selection();
-        } else {
-            set_selected_row(next);
-        }
-        scroll_to_row(*cursor_row_);
+    if (target) {
+        move_cursor(*target, event.shift);
         return true;
     }
 
@@ -885,7 +1017,63 @@ bool TableView::handle_key(KeyEvent const &event) {
         return true;
     }
 
-    return false;
+    return handle_keyboard_search(event);
+}
+
+bool TableView::handle_keyboard_search(KeyEvent const &event) {
+    if (!keyboard_search_ || event.text.empty() || event.has_accel_modifier()) {
+        return false;
+    }
+    if (static_cast<unsigned char>(event.text.front()) < 0x20) {
+        return false;
+    }
+    auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                   std::chrono::steady_clock::now().time_since_epoch())
+                   .count();
+    if (now - last_search_key_ms_ > 1000) {
+        search_prefix_.clear();
+    }
+    if (search_prefix_.empty() && event.text == " ") {
+        return false;
+    }
+    last_search_key_ms_ = now;
+    search_prefix_ += event.text;
+
+    auto n = model_->row_count();
+    auto column = static_cast<size_t>(std::max(0, keyboard_search_column_));
+    if (column >= model_->column_count()) {
+        return false;
+    }
+    auto lower = [](unsigned char c) { return static_cast<char>(std::tolower(c)); };
+    auto starts_with_prefix = [&](std::string const &text) {
+        if (text.size() < search_prefix_.size()) {
+            return false;
+        }
+        for (auto i = size_t{0}; i < search_prefix_.size(); i++) {
+            if (lower(text[i]) != lower(search_prefix_[i])) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    // A fresh one-letter search starts below the cursor, so pressing the same
+    // letter again walks through every row starting with it.
+    auto start = cursor_row_.value_or(0);
+    if (search_prefix_.size() == event.text.size() && cursor_row_) {
+        start = *cursor_row_ + 1;
+    }
+    for (auto k = size_t{0}; k < n; k++) {
+        auto row = (start + k) % n;
+        if (starts_with_prefix(model_->cell_text(model_row(row), column))) {
+            move_cursor(row, false);
+            return true;
+        }
+    }
+    // No match: drop what was just typed, so the next key extends the prefix
+    // that still matched.
+    search_prefix_.resize(search_prefix_.size() - event.text.size());
+    return true;
 }
 
 Size TableView::size_hint() const {

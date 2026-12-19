@@ -5,6 +5,7 @@
 
 #include "svision3/item_model.hpp"
 #include "svision3/scrollable_widget.hpp"
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -27,6 +28,9 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     TableView &set_model(std::shared_ptr<ItemModel> model);
     std::shared_ptr<ItemModel> model() const { return model_; }
 
+    // Rows in this API (selected_row, selection, set_cursor_row, ensure_row_visible)
+    // are *display* rows; they equal model rows unless the view itself sorts
+    // (SortMode::View with an active sort column).
     std::optional<size_t> selected_row() const { return cursor_row_; }
     std::set<size_t> const &selection() const { return selection_; }
     TableView &set_selected_row(std::optional<size_t> row);
@@ -37,6 +41,20 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
 
     bool multi_select() const { return multi_select_; }
     TableView &set_multi_select(bool enabled);
+
+    // The cursor is the row keyboard navigation moves; the selection is the set
+    // of marked rows. By default they move together (classic list behaviour).
+    // With set_selection_follows_cursor(false) they are independent, as in a
+    // file manager: arrows/Home/End/Page keys and plain clicks move only the
+    // cursor, Ctrl+click toggles a mark, and Shift+move/Shift+click add marks.
+    bool selection_follows_cursor() const { return selection_follows_cursor_; }
+    TableView &set_selection_follows_cursor(bool follows);
+
+    std::optional<size_t> cursor_row() const { return cursor_row_; }
+    // Moves the cursor and scrolls it into view. With keep_selection=false the
+    // selection is replaced by the cursor row, like set_selected_row().
+    TableView &set_cursor_row(std::optional<size_t> row, bool keep_selection = true);
+    TableView &ensure_row_visible(size_t row);
 
     bool alternating_row_colors() const { return alternating_; }
     TableView &set_alternating_row_colors(bool enabled);
@@ -59,6 +77,24 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     // comparison of ItemModel::cell_text(), which sorts "10" before "9".
     using CellComparator = std::function<bool(std::string_view a, std::string_view b)>;
     TableView &set_column_comparator(int column, CellComparator less);
+
+    // View: a header click sorts the rows inside the view (the default).
+    // External: a header click only updates the sort indicator and fires
+    // on_sort_requested; the model is expected to reorder its own rows. The
+    // selection is left untouched, and display rows equal model rows.
+    enum class SortMode { View, External };
+    TableView &set_sort_mode(SortMode mode);
+    SortMode sort_mode() const { return sort_mode_; }
+    // Shows the header arrow without a click, e.g. to restore a saved sort. In
+    // SortMode::View this also sorts.
+    TableView &set_sort_indicator(int column, SortOrder order);
+
+    // Typing selects the first row (searching down from the cursor, wrapping)
+    // whose text in `column` starts with what was typed, case-insensitively.
+    // The typed prefix resets after a short pause. A leading space is not
+    // consumed, so Space stays available to the application.
+    TableView &set_keyboard_search(bool enabled, int column = 0);
+    bool keyboard_search() const { return keyboard_search_; }
 
     // Called with the *model* row index (accounting for the current sort)
     // whenever the hovered row changes, to build that row's tooltip on demand
@@ -83,6 +119,13 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     std::function<void(std::optional<size_t> row)> on_selection_changed;
     std::function<void(int column, SortOrder order)> on_sort_requested;
     std::function<void(size_t row)> on_item_activated;
+    // Fires with the *model* row when the cursor moves, whether or not the
+    // selection changed with it.
+    std::function<void(std::optional<size_t> row)> on_cursor_changed;
+    // Fires on any mouse press over a data row, before the default handling,
+    // with the *model* row. Return true to consume the press (e.g. a middle
+    // click opening a new tab); `event.button` is 0 left, 1 right, 2 middle.
+    std::function<bool(size_t model_row, MouseEvent const &event)> on_row_pressed;
     std::function<void()> on_back_requested;
 
     void auto_fit_columns();
@@ -110,6 +153,9 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     void scroll_to_row(size_t row);
     void select_range_from_anchor();
     void notify_selection();
+    void notify_cursor();
+    void move_cursor(size_t row, bool extend);
+    bool handle_keyboard_search(KeyEvent const &event);
     void ensure_column_widths();
     float displayed_column_width(int column) const;
 
@@ -128,10 +174,18 @@ class TableView : public ScrollableWidget, public Fluent<TableView> {
     std::optional<size_t> anchor_row_;
     std::optional<size_t> cursor_row_;
     std::optional<size_t> hovered_row_;
+    std::optional<size_t> notified_cursor_row_;
     bool alternating_ = false;
     bool multi_select_ = false;
     bool show_header_ = true;
     bool stretch_last_column_ = false;
+    bool selection_follows_cursor_ = true;
+    SortMode sort_mode_ = SortMode::View;
+    bool keyboard_search_ = false;
+    int keyboard_search_column_ = 0;
+    std::string search_prefix_;
+    // steady_clock milliseconds; kept as an integer so this header needn't include <chrono>.
+    std::int64_t last_search_key_ms_ = 0;
 
     int sort_column_ = -1;
     SortOrder sort_order_ = SortOrder::None;
