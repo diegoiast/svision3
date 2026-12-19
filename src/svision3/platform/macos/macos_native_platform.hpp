@@ -10,7 +10,6 @@ class MacOSNativePlatformApplication : public MacOSPlatformApplicationBase {
                                                   WindowOptions options) override;
 
     std::string_view name() const override { return "macOS"; }
-    std::string_view painter_name() const override { return "Native"; }
     // CoreGraphics' native layout here is R,G,B,A (see capture()'s CGBitmapInfo flags).
     PixelFormat native_pixel_format() const override { return PixelFormat::RGBA; }
 };
@@ -36,8 +35,8 @@ class MacOSNativePlatformWindow : public PlatformWindow {
     int start_timer(float interval_sec, std::function<void()> callback, bool repeats) override;
     void stop_timer(int timer_id) override;
     void set_cursor(CursorShape shape) override;
-    void set_icon(Icon const &) override {}
-    Icon get_icon() override { return nullptr; }
+    void set_icon(Icon const &icon) override;
+    Icon get_icon() override;
     void show_system_menu(Point) override {}
     void start_system_move(uint32_t serial) override;
     void start_system_resize(WindowEdge edge, uint32_t serial) override;
@@ -45,6 +44,10 @@ class MacOSNativePlatformWindow : public PlatformWindow {
     void hide_tooltip_window() override;
     Icon capture() override;
     float scale_factor() const override;
+    std::string_view painter_name() const override { return "Native"; }
+    void set_modal_for(PlatformWindow *parent) override;
+    void grab_pointer() override;
+    void ungrab_pointer() override;
 
     struct Impl;
     std::unique_ptr<Impl> impl_;

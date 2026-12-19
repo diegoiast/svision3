@@ -11,7 +11,6 @@ class MacOSOpenGLPlatformApplication : public MacOSPlatformApplicationBase {
                                                   WindowOptions options) override;
 
     std::string_view name() const override { return "macOS"; }
-    std::string_view painter_name() const override { return "OpenGL"; }
     PixelFormat native_pixel_format() const override { return PixelFormat::RGBA; }
 };
 
@@ -45,6 +44,10 @@ class MacOSOpenGLPlatformWindow : public PlatformWindow {
     void hide_tooltip_window() override;
     Icon capture() override;
     float scale_factor() const override;
+    std::string_view painter_name() const override { return "OpenGL"; }
+    void set_modal_for(PlatformWindow *parent) override;
+    void grab_pointer() override;
+    void ungrab_pointer() override;
 
     struct Impl;
     std::unique_ptr<Impl> impl_;

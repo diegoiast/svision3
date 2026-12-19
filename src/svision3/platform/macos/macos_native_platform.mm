@@ -1,4 +1,5 @@
 #include "macos_native_platform.hpp"
+#include "macos_window.hpp"
 #include "svision3/pixel_format.hpp"
 #include "svision3/theme.hpp"
 #include "svision3/window.hpp"
@@ -7,6 +8,7 @@
 #import <CoreText/CoreText.h>
 #import <ImageIO/ImageIO.h>
 #include <cmath>
+#include <cstring>
 #include <string>
 
 // ── CoreGraphicsPainter ─────────────────────────────────────────────────────
@@ -31,6 +33,15 @@ class CoreGraphicsPainter : public Painter {
     }
 
     void pop_translation() override { CGContextRestoreGState(ctx_); }
+
+    // Degrees clockwise on screen, as GLPainter: the context is flipped (y down),
+    // so a positive angle turns clockwise.
+    void push_rotation(float degrees) override {
+        CGContextSaveGState(ctx_);
+        CGContextRotateCTM(ctx_, degrees * static_cast<CGFloat>(M_PI) / 180.0);
+    }
+
+    void pop_rotation() override { CGContextRestoreGState(ctx_); }
 
     void set_line_style(Painter::LineStyle style) override { style_ = style; }
 
@@ -136,9 +147,40 @@ class CoreGraphicsPainter : public Painter {
         CGContextStrokeEllipseInRect(ctx_, er);
     }
 
-    void draw_image(ImageData const &image, Point position) override;
+    // At the image's pixel size, as CairoPainter.
+    void draw_image(ImageData const &image, Point position) override {
+        draw_image_scaled(image, {position.x, position.y, static_cast<float>(image.width),
+                                  static_cast<float>(image.height)});
+    }
+
     void draw_image_scaled(ImageData const &image, Rect const &dest) override {
-        // FIXME: implement
+        auto pixel_count = static_cast<size_t>(image.width) * static_cast<size_t>(image.height);
+        if (image.width <= 0 || image.height <= 0 || image.pixels.size() < pixel_count * 4) {
+            return;
+        }
+        // ImageData is straight alpha, in `format` order; CGImage takes both as is.
+        CGBitmapInfo info = image.format == PixelFormat::BGRA
+                                ? (kCGBitmapByteOrder32Little | kCGImageAlphaFirst)
+                                : (kCGBitmapByteOrder32Big | kCGImageAlphaLast);
+        CGDataProviderRef provider =
+            CGDataProviderCreateWithData(nullptr, image.pixels.data(), pixel_count * 4, nullptr);
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+        CGImageRef cg_image =
+            CGImageCreate(image.width, image.height, 8, 32, image.width * 4, cs, info, provider,
+                          nullptr, true, kCGRenderingIntentDefault);
+        CGColorSpaceRelease(cs);
+        CGDataProviderRelease(provider);
+        if (!cg_image) {
+            return;
+        }
+        // The context is flipped (y down) and CGContextDrawImage draws bottom-up:
+        // flip back locally so the image is upright.
+        CGContextSaveGState(ctx_);
+        CGContextTranslateCTM(ctx_, dest.x, dest.y + dest.height);
+        CGContextScaleCTM(ctx_, 1.0, -1.0);
+        CGContextDrawImage(ctx_, CGRectMake(0, 0, dest.width, dest.height), cg_image);
+        CGContextRestoreGState(ctx_);
+        CGImageRelease(cg_image);
     }
 
     std::string_view name() const override { return "Native"; }
@@ -171,29 +213,15 @@ class CoreGraphicsPainter : public Painter {
 
 class CoreGraphicsTextRasterizer : public TextRasterizer {
   public:
-    static NSFont *ns_font(float size, FontFamily family) {
-        if (family == FontFamily::Monospace) {
-            return [NSFont monospacedSystemFontOfSize:size weight:NSFontWeightRegular];
-        }
-        return [NSFont systemFontOfSize:size];
-    }
-
-    RasterizedText rasterize(std::string_view text, float font_size, float scale,
-                             FontFamily family = FontFamily::System, bool bold = false,
-                             bool italic = false) override {
-        // Fallback to a bitmap if needed, but for native we prefer draw_text
-        (void)text;
-        (void)font_size;
-        (void)scale;
-        (void)family;
-        (void)bold;
-        (void)italic;
+    // Not used: CoreGraphicsPainter draws text directly through draw_text().
+    RasterizedText rasterize(std::string_view, float, float, Color const &,
+                             FontFamily = FontFamily::System, bool = false, bool = false) override {
         return {};
     }
 
-    Size measure(std::string_view text, float font_size,
-                 FontFamily family = FontFamily::System) override {
-        NSFont *font = ns_font(font_size, family);
+    Size measure(std::string_view text, float font_size, FontFamily family = FontFamily::System,
+                 bool bold = false, bool italic = false) override {
+        NSFont *font = macos::ns_font(font_size, family, bold, italic);
         NSString *str = [[NSString alloc] initWithBytes:text.data()
                                                  length:text.size()
                                                encoding:NSUTF8StringEncoding];
@@ -206,7 +234,7 @@ class CoreGraphicsTextRasterizer : public TextRasterizer {
     }
 
     Painter::FontMetrics metrics(float font_size, FontFamily family = FontFamily::System) override {
-        NSFont *font = ns_font(font_size, family);
+        NSFont *font = macos::ns_font(font_size, family);
         float ascent = static_cast<float>(font.ascender);
         float descent = static_cast<float>(-font.descender);
         return {ascent, descent, ascent + descent};
@@ -221,7 +249,7 @@ class CoreGraphicsTextRasterizer : public TextRasterizer {
         }
 
         CGContextRef ctx = cgp->context();
-        NSFont *font = ns_font(font_size, family);
+        NSFont *font = macos::ns_font(font_size, family, bold, italic);
         NSString *str = [[NSString alloc] initWithBytes:text.data()
                                                  length:text.size()
                                                encoding:NSUTF8StringEncoding];
@@ -332,7 +360,7 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect bounds = [self bounds];
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
-    svision3::CoreGraphicsPainter painter(ctx, &s_mac_rasterizer);
+    svision3::CoreGraphicsPainter painter(ctx, &svision3::s_mac_rasterizer);
     svision3::Rect r{0, 0, static_cast<float>(bounds.size.width),
                     static_cast<float>(bounds.size.height)};
     painter.fill_rounded_rect(r, self.bgColor, self.cornerRadius);
@@ -361,7 +389,7 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
         return;
     }
     CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
-    svision3::CoreGraphicsPainter painter(ctx, &s_mac_rasterizer);
+    svision3::CoreGraphicsPainter painter(ctx, &svision3::s_mac_rasterizer);
     self.owner->handle_paint(painter);
 }
 
@@ -424,26 +452,36 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
 
 - (void)mouseUp:(NSEvent *)event {
     auto pos = [self convertMouseEvent:event];
-    svision3::MouseEvent e{svision3::MouseEvent::Type::Release, pos, 0};
+    svision3::MouseEvent e{};
+    e.type = svision3::MouseEvent::Type::Release;
+    e.position = pos;
+    e.button = svision3::MouseButton::Left;
     self.owner->handle_mouse(e);
 }
 
 - (void)rightMouseUp:(NSEvent *)event {
     auto pos = [self convertMouseEvent:event];
-    svision3::MouseEvent e{svision3::MouseEvent::Type::Release, pos, 1};
+    svision3::MouseEvent e{};
+    e.type = svision3::MouseEvent::Type::Release;
+    e.position = pos;
+    e.button = svision3::MouseButton::Right;
     self.owner->handle_mouse(e);
 }
 
 - (void)otherMouseUp:(NSEvent *)event {
     auto pos = [self convertMouseEvent:event];
-    svision3::MouseEvent e{svision3::MouseEvent::Type::Release, pos,
-                          static_cast<int>([event buttonNumber])};
+    svision3::MouseEvent e{};
+    e.type = svision3::MouseEvent::Type::Release;
+    e.position = pos;
+    e.button = static_cast<int>([event buttonNumber]);
     self.owner->handle_mouse(e);
 }
 
 - (void)mouseMoved:(NSEvent *)event {
     auto pos = [self convertMouseEvent:event];
-    svision3::MouseEvent e{svision3::MouseEvent::Type::Move, pos, 0};
+    svision3::MouseEvent e{};
+    e.type = svision3::MouseEvent::Type::Move;
+    e.position = pos;
     self.owner->handle_mouse(e);
 }
 
@@ -458,7 +496,9 @@ static CoreGraphicsTextRasterizer s_mac_rasterizer;
 
 - (void)mouseDragged:(NSEvent *)event {
     auto pos = [self convertMouseEvent:event];
-    svision3::MouseEvent e{svision3::MouseEvent::Type::Move, pos, 0};
+    svision3::MouseEvent e{};
+    e.type = svision3::MouseEvent::Type::Move;
+    e.position = pos;
     e.type = svision3::MouseEvent::Type::Drag;
     self.owner->handle_mouse(e);
 }
@@ -642,31 +682,25 @@ MacOSNativePlatformApplication::create_window(std::string_view title, Size size,
     return std::make_unique<MacOSNativePlatformWindow>(title, size, owner, options);
 }
 
-}
-
 // ── MacOSNativePlatformWindow ───────────────────────────────────────────────
 
 struct MacOSNativePlatformWindow::Impl {
-    NSWindow *ns_window = nil;
+    TKWindow *ns_window = nil;
     TKNView *view = nil;
     TKNWindowDelegate *delegate = nil;
     NSMutableDictionary<NSNumber *, NSTimer *> *timers = nil;
     int next_timer_id = 1;
     TKNTooltipWindow *tooltip_window = nil;
+    // Set by set_modal_for(): the window this one blocks while shown.
+    __weak NSWindow *modal_parent = nil;
+    Icon icon;
 };
 
 MacOSNativePlatformWindow::MacOSNativePlatformWindow(std::string_view title, Size size,
                                                      Window *owner, WindowOptions options)
     : impl_(std::make_unique<Impl>()), owner_(owner) {
-    NSRect frame = NSMakeRect(200, 200, size.width, size.height);
-    NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
-                              NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-    impl_->ns_window = [[NSWindow alloc] initWithContentRect:frame
-                                                   styleMask:style
-                                                     backing:NSBackingStoreBuffered
-                                                       defer:NO];
-    std::string t(title);
-    [impl_->ns_window setTitle:[NSString stringWithUTF8String:t.c_str()]];
+    NSRect frame = NSMakeRect(0, 0, size.width, size.height);
+    impl_->ns_window = macos::create_window(title, size, options);
     impl_->timers = [[NSMutableDictionary alloc] init];
     impl_->delegate = [[TKNWindowDelegate alloc] init];
     impl_->delegate.owner = owner;
@@ -688,16 +722,37 @@ MacOSNativePlatformWindow::~MacOSNativePlatformWindow() {
         [t invalidate];
     }
     [impl_->timers removeAllObjects];
+    // AppKit may still deliver an event or a delegate call; the Window is gone.
+    impl_->view.owner = nullptr;
+    impl_->delegate.owner = nullptr;
+    macos::hide_window(impl_->ns_window, impl_->modal_parent);
 }
 
 void MacOSNativePlatformWindow::show() {
-    [impl_->ns_window makeKeyAndOrderFront:nil];
-    [NSApp activateIgnoringOtherApps:YES];
+    macos::show_window(impl_->ns_window, impl_->modal_parent);
 }
 
-void MacOSNativePlatformWindow::hide() { [impl_->ns_window orderOut:nil]; }
+void MacOSNativePlatformWindow::hide() {
+    macos::hide_window(impl_->ns_window, impl_->modal_parent);
+}
 
-void MacOSNativePlatformWindow::close() { [impl_->ns_window close]; }
+void MacOSNativePlatformWindow::close() {
+    macos::hide_window(impl_->ns_window, impl_->modal_parent);
+    [impl_->ns_window close];
+}
+
+void MacOSNativePlatformWindow::set_modal_for(PlatformWindow *parent) {
+    auto *p = dynamic_cast<MacOSNativePlatformWindow *>(parent);
+    impl_->modal_parent = p ? p->impl_->ns_window : nil;
+    if (impl_->ns_window.visible) {
+        macos::show_window(impl_->ns_window, impl_->modal_parent);
+    }
+}
+
+// AppKit already sends drag and mouse-up events to the view that got the
+// mouse-down, also outside the window, which is what the grab is for.
+void MacOSNativePlatformWindow::grab_pointer() {}
+void MacOSNativePlatformWindow::ungrab_pointer() {}
 
 void MacOSNativePlatformWindow::set_size(Size s) {
     [impl_->ns_window setContentSize:NSMakeSize(s.width, s.height)];
@@ -745,7 +800,10 @@ void MacOSNativePlatformWindow::restore() {}
 void MacOSNativePlatformWindow::start_system_move(uint32_t /*serial*/) {}
 void MacOSNativePlatformWindow::start_system_resize(WindowEdge edge, uint32_t /*serial*/) {}
 
-void MacOSNativePlatformWindow::set_icon(Image const &icon) {
+// macOS windows have no icon of their own: this sets the application's Dock
+// icon, which is the closest equivalent.
+void MacOSNativePlatformWindow::set_icon(Icon const &icon) {
+    impl_->icon = icon;
     if (!icon || icon->pixels.empty()) {
         return;
     }
@@ -760,23 +818,20 @@ void MacOSNativePlatformWindow::set_icon(Image const &icon) {
                                                                    bytesPerRow:icon->width * 4
                                                                   bitsPerPixel:32];
 
-    // UNVERIFIED: not compile-checked on macOS, please build-check before trusting.
-    // NSBitmapImageRep has no byte-order flag (unlike CGImage) -- for NSDeviceRGBColorSpace with
-    // 4 samples/pixel it always expects R,G,B,A order, but ImageData::pixels is B,G,R,A (see
-    // image.hpp), so swap into a scratch copy first.
-    unsigned char *bitmapData = [rep bitmapData];
-    std::memcpy(bitmapData, icon->pixels.data(), icon->pixels.size());
-    pixel::swap_rb(bitmapData, static_cast<size_t>(icon->width) * icon->height);
+    // NSBitmapImageRep with NSDeviceRGBColorSpace and 4 samples per pixel wants
+    // R,G,B,A; swap if the icon is B,G,R,A.
+    unsigned char *bitmap_data = [rep bitmapData];
+    std::memcpy(bitmap_data, icon->pixels.data(), icon->pixels.size());
+    if (icon->format == PixelFormat::BGRA) {
+        pixel::swap_rb(bitmap_data, static_cast<size_t>(icon->width) * icon->height);
+    }
 
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(icon->width, icon->height)];
     [image addRepresentation:rep];
-    [impl_->ns_window setRepresentedImage:image];
+    NSApp.applicationIconImage = image;
 }
 
-Image MacOSNativePlatformWindow::get_icon() {
-    // FIXME: Implement NSImage to Image conversion
-    return nullptr;
-}
+Icon MacOSNativePlatformWindow::get_icon() { return impl_->icon; }
 
 int MacOSNativePlatformWindow::start_timer(float interval_sec, std::function<void()> callback,
 
@@ -834,11 +889,10 @@ void MacOSNativePlatformWindow::set_cursor(CursorShape shape) {
 }
 
 void MacOSNativePlatformWindow::show_tooltip_window(std::string const &text, Point local_pos) {
-    auto const &style = Theme::current().tooltip;
-    float pad = style.padding, fs = style.font_size;
-    auto *r = detail::current_platform();
-    auto tsz = r ? r->measure_text(text, fs) : Size{};
-    auto fm = r ? r->font_metrics(fs) : Painter::FontMetrics{};
+    auto const &theme = Theme::current();
+    float pad = theme.style.tooltip.padding, fs = theme.palette.fonts.size;
+    auto tsz = s_mac_rasterizer.measure(text, fs);
+    auto fm = s_mac_rasterizer.metrics(fs);
     float w = tsz.width + pad * 2, h = fm.height + pad * 2;
     NSPoint vp = NSMakePoint(local_pos.x, local_pos.y);
     NSPoint wp = [impl_->view convertPoint:vp toView:nil];
@@ -873,11 +927,11 @@ void MacOSNativePlatformWindow::show_tooltip_window(std::string const &text, Poi
     TKNTooltipView *tv = [[TKNTooltipView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
     tv.text = [NSString stringWithUTF8String:text.c_str()];
     tv.fontSize = fs;
-    tv.bgColor = style.background;
-    tv.borderColor = style.border;
-    tv.textColor = style.text;
-    tv.cornerRadius = style.corner_radius;
-    tv.borderWidth = style.border_width;
+    tv.bgColor = theme.palette.tooltip;
+    tv.borderColor = theme.palette.border;
+    tv.textColor = theme.palette.text;
+    tv.cornerRadius = theme.style.corner_radius;
+    tv.borderWidth = theme.style.border_width;
     tv.padding = pad;
     [impl_->tooltip_window setContentView:tv];
     [impl_->tooltip_window orderFront:nil];
