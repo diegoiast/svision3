@@ -203,3 +203,81 @@ TEST_CASE("Shortcut Std maps to the platform accelerator", "[command]") {
     REQUIRE_FALSE(shortcut.super);
 #endif
 }
+
+namespace {
+auto press(Key key, bool ctrl = false, bool shift = false, bool alt = false) -> KeyEvent {
+    auto e = KeyEvent{};
+    e.type = KeyEvent::Type::Press;
+    e.key = key;
+    e.ctrl = ctrl;
+    e.shift = shift;
+    e.alt = alt;
+    return e;
+}
+} // namespace
+
+TEST_CASE("A command runs on any of its shortcuts", "[command][shortcuts]") {
+    auto cmd = Command::create("Next tab", [] {});
+    cmd->set_shortcut("Ctrl+Tab");
+    cmd->add_shortcut("Ctrl+PageDown");
+
+    REQUIRE(cmd->matches_key_event(press(Key::Tab, true)));
+    REQUIRE(cmd->matches_key_event(press(Key::PageDown, true)));
+    REQUIRE_FALSE(cmd->matches_key_event(press(Key::PageDown)));
+    REQUIRE_FALSE(cmd->matches_key_event(press(Key::Tab, true, true)));
+}
+
+TEST_CASE("The first shortcut is the one shown", "[command][shortcuts]") {
+    auto cmd = Command::create("Quit", [] {});
+    cmd->set_shortcut("F10");
+    cmd->add_shortcut("Alt+F4");
+
+    REQUIRE(cmd->shortcut_string() == "F10");
+    REQUIRE(cmd->printable_shortcut() == "F10");
+    REQUIRE(cmd->shortcut().key == Key::F10);
+    REQUIRE(cmd->shortcut_strings() == std::vector<std::string>{"F10", "Alt+F4"});
+    REQUIRE(cmd->matches_key_event(press(Key::F4, false, false, true)));
+}
+
+TEST_CASE("set_shortcut replaces every shortcut", "[command][shortcuts]") {
+    auto cmd = Command::create("Mark", [] {});
+    cmd->set_shortcuts({"Insert", "Space"});
+    REQUIRE(cmd->matches_key_event(press(Key::Space)));
+
+    cmd->set_shortcut("Insert");
+    REQUIRE(cmd->shortcut_strings() == std::vector<std::string>{"Insert"});
+    REQUIRE_FALSE(cmd->matches_key_event(press(Key::Space)));
+
+    cmd->set_shortcut("");
+    REQUIRE(cmd->shortcut_strings().empty());
+    REQUIRE(cmd->shortcut_string().empty());
+    REQUIRE(cmd->shortcut().is_empty());
+    REQUIRE_FALSE(cmd->matches_key_event(press(Key::Insert)));
+
+    cmd->add_shortcut("");
+    REQUIRE(cmd->shortcut_strings().empty());
+}
+
+TEST_CASE("Shortcuts survive a JSON round trip", "[command][shortcuts][serialization]") {
+    auto one = Command::create("Copy", [] {});
+    one->set_shortcut("F5");
+    auto j1 = one->to_json();
+    REQUIRE(j1["shortcut"] == "F5");
+    REQUIRE_FALSE(j1.contains("shortcuts"));
+
+    auto several = Command::create("Next tab", [] {});
+    several->set_shortcuts({"Ctrl+Tab", "Ctrl+PageDown"});
+    auto j2 = several->to_json();
+    REQUIRE(j2["shortcut"] == "Ctrl+Tab");
+    REQUIRE(j2["shortcuts"].size() == 2);
+
+    auto back = Command::create("", [] {});
+    back->from_json(j2);
+    REQUIRE(back->shortcut_strings() == std::vector<std::string>{"Ctrl+Tab", "Ctrl+PageDown"});
+    REQUIRE(back->matches_key_event(press(Key::PageDown, true)));
+
+    // A file written before alternates existed still reads.
+    auto old = Command::create("", [] {});
+    old->from_json(nlohmann::json{{"name", "Copy"}, {"shortcut", "F5"}});
+    REQUIRE(old->shortcut_strings() == std::vector<std::string>{"F5"});
+}

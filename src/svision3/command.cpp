@@ -138,13 +138,45 @@ bool Shortcut::matches(KeyEvent const &event) const {
     return false;
 }
 
+std::string const &Command::shortcut_string() const {
+    static auto const none = std::string{};
+    return shortcut_strings_.empty() ? none : shortcut_strings_.front();
+}
+
+Shortcut const &Command::shortcut() const {
+    static auto const none = Shortcut{};
+    return shortcuts_.empty() ? none : shortcuts_.front();
+}
+
 void Command::set_shortcut(std::string s) {
-    shortcut_string_ = std::move(s);
-    shortcut_ = Shortcut::parse(shortcut_string_);
+    shortcut_strings_.clear();
+    shortcuts_.clear();
+    add_shortcut(std::move(s));
+}
+
+void Command::add_shortcut(std::string s) {
+    if (s.empty()) {
+        return;
+    }
+    shortcuts_.push_back(Shortcut::parse(s));
+    shortcut_strings_.push_back(std::move(s));
+}
+
+void Command::set_shortcuts(std::vector<std::string> shortcuts) {
+    shortcut_strings_.clear();
+    shortcuts_.clear();
+    for (auto &s : shortcuts) {
+        add_shortcut(std::move(s));
+    }
+}
+
+bool Command::matches_key_event(KeyEvent const &event) const {
+    return std::any_of(shortcuts_.begin(), shortcuts_.end(),
+                       [&](Shortcut const &s) { return s.matches(event); });
 }
 
 std::string Command::printable_shortcut() const {
-    std::string result = shortcut_string_;
+    std::string result = shortcut_string();
 #ifdef __APPLE__
     size_t pos = result.find("Std+");
     if (pos != std::string::npos) {
@@ -189,8 +221,13 @@ nlohmann::json Command::to_json() const {
     if (!icon_.empty()) {
         j["icon"] = icon_;
     }
-    if (!shortcut_string_.empty()) {
-        j["shortcut"] = shortcut_string_;
+    // "shortcut" alone stays the format for one shortcut, so files written
+    // before alternates existed still read the same.
+    if (!shortcut_strings_.empty()) {
+        j["shortcut"] = shortcut_strings_.front();
+    }
+    if (shortcut_strings_.size() > 1) {
+        j["shortcuts"] = shortcut_strings_;
     }
     if (!enabled_) {
         j["enabled"] = false;
@@ -219,7 +256,9 @@ void Command::from_json(nlohmann::json const &j) {
     if (j.contains("icon")) {
         set_icon(j["icon"]);
     }
-    if (j.contains("shortcut")) {
+    if (j.contains("shortcuts")) {
+        set_shortcuts(j["shortcuts"].get<std::vector<std::string>>());
+    } else if (j.contains("shortcut")) {
         set_shortcut(j["shortcut"]);
     }
     if (j.contains("enabled")) {

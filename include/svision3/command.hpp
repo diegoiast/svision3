@@ -10,6 +10,7 @@
 #include <memory>
 #include <nlohmann/json_fwd.hpp>
 #include <string>
+#include <vector>
 
 namespace svision3 {
 
@@ -54,9 +55,18 @@ class Command {
     std::string const &group() const { return group_; }
     void set_group(std::string group) { group_ = std::move(group); }
 
-    std::string const &shortcut_string() const { return shortcut_string_; }
-    Shortcut const &shortcut() const { return shortcut_; }
+    // A command can have several shortcuts, and any of them runs it (Ctrl+Tab
+    // and Ctrl+PageDown both switching tabs, F10 and Alt+F4 both quitting). The
+    // first is the primary one: menus show it, and shortcut(),
+    // shortcut_string() and printable_shortcut() return it.
+    std::string const &shortcut_string() const;
+    Shortcut const &shortcut() const;
+    // Replaces every shortcut with `s`; an empty string removes them all.
     void set_shortcut(std::string s);
+    // Adds an alternate after the existing ones. An empty string is ignored.
+    void add_shortcut(std::string s);
+    void set_shortcuts(std::vector<std::string> shortcuts);
+    std::vector<std::string> const &shortcut_strings() const { return shortcut_strings_; }
     std::string printable_shortcut() const;
 
     bool is_enabled() const { return enabled_; }
@@ -98,7 +108,7 @@ class Command {
         return name_;
     }
 
-    bool matches_key_event(class KeyEvent const &event) const { return shortcut_.matches(event); }
+    bool matches_key_event(class KeyEvent const &event) const;
 
   private:
     std::string name_;
@@ -107,8 +117,8 @@ class Command {
     std::string icon_;
     mutable Icon icon_image_;
     mutable std::uint64_t icon_generation_ = 0;
-    std::string shortcut_string_;
-    Shortcut shortcut_;
+    std::vector<std::string> shortcut_strings_;
+    std::vector<Shortcut> shortcuts_;
     bool enabled_ = true;
     bool checkable_ = false;
     bool checked_ = false;
