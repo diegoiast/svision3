@@ -749,17 +749,11 @@ std::unique_ptr<PlatformWindow> Win32PlatformApplication::create_window(std::str
     return std::make_unique<Win32PlatformWindow>(this, title, size, owner, options);
 }
 std::shared_ptr<ImageLoaderInterface> Win32PlatformApplication::get_image_loader() {
-    if (!image_loader_) {
-        image_loader_ = std::make_shared<Win32ImageLoader>();
-    }
-    return image_loader_;
+    return image_loader_.get([] { return std::make_shared<Win32ImageLoader>(); });
 }
 
 std::shared_ptr<SVGLoaderInterface> Win32PlatformApplication::get_svg_loader() {
-    if (!svg_loader_) {
-        svg_loader_ = std::make_shared<LunasvgImageLoader>();
-    }
-    return svg_loader_;
+    return svg_loader_.get([] { return std::make_shared<LunasvgImageLoader>(); });
 }
 
 int Win32PlatformApplication::run() {

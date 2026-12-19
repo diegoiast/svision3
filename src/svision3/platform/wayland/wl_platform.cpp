@@ -1238,17 +1238,11 @@ std::unique_ptr<PlatformWindow> WaylandPlatformApplication::create_window(std::s
 }
 
 std::shared_ptr<ImageLoaderInterface> WaylandPlatformApplication::get_image_loader() {
-    if (!image_loader_) {
-        image_loader_ = std::make_shared<StbImageLoader>();
-    }
-    return image_loader_;
+    return image_loader_.get([] { return std::make_shared<StbImageLoader>(); });
 }
 
 std::shared_ptr<SVGLoaderInterface> WaylandPlatformApplication::get_svg_loader() {
-    if (!svg_loader_) {
-        svg_loader_ = std::make_shared<LunasvgImageLoader>();
-    }
-    return svg_loader_;
+    return svg_loader_.get([] { return std::make_shared<LunasvgImageLoader>(); });
 }
 
 // Runs one iteration of the Wayland event loop. Returns false when the loop should stop.

@@ -814,17 +814,11 @@ std::unique_ptr<PlatformWindow> X11PlatformApplication::create_window(std::strin
 }
 
 std::shared_ptr<ImageLoaderInterface> X11PlatformApplication::get_image_loader() {
-    if (!image_loader_) {
-        image_loader_ = std::make_shared<StbImageLoader>();
-    }
-    return image_loader_;
+    return image_loader_.get([] { return std::make_shared<StbImageLoader>(); });
 }
 
 std::shared_ptr<SVGLoaderInterface> X11PlatformApplication::get_svg_loader() {
-    if (!svg_loader_) {
-        svg_loader_ = std::make_shared<LunasvgImageLoader>();
-    }
-    return svg_loader_;
+    return svg_loader_.get([] { return std::make_shared<LunasvgImageLoader>(); });
 }
 
 // Runs one iteration of the event loop. Returns false when the loop should stop.

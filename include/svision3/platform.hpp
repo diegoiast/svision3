@@ -7,9 +7,11 @@
 #include "svision3/painter.hpp"
 #include "svision3/text_rasterizer.hpp"
 #include "svision3/types.hpp"
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -186,6 +188,34 @@ std::unique_ptr<PlatformApplication> create_platform_application();
 namespace detail {
 PlatformApplication *current_platform();
 void set_current_platform(PlatformApplication *p);
+
+// A shared object made on first use, from whichever thread asks first: image
+// loaders are wanted from worker threads too (decoding a preview), not only by
+// the UI thread. Double-checked: the first test reads an atomic flag, so once
+// the object exists getting it takes no lock; the second test, under the lock,
+// stops two threads that both passed the first one from both making it. The
+// flag can't be the shared_ptr itself: reading it unlocked while another thread
+// assigns it is a data race.
+template <typename T>
+class LazyShared {
+  public:
+    template <typename Make>
+    auto get(Make make) -> std::shared_ptr<T> {
+        if (!ready.load(std::memory_order_acquire)) {
+            auto lock = std::lock_guard{mutex};
+            if (!ready.load(std::memory_order_relaxed)) {
+                value = make();
+                ready.store(true, std::memory_order_release);
+            }
+        }
+        return value;
+    }
+
+  private:
+    std::mutex mutex;
+    std::atomic<bool> ready = false;
+    std::shared_ptr<T> value;
+};
 } // namespace detail
 
 } // namespace svision3

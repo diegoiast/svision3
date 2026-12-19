@@ -54,8 +54,8 @@ class DummyPlatformApplication : public PlatformApplication {
     SystemFonts system_fonts() const override { return {"sans", "mono", 14.0f}; }
 
   private:
-    std::shared_ptr<ImageLoaderInterface> image_loader_;
-    std::shared_ptr<SVGLoaderInterface> svg_loader_;
+    detail::LazyShared<ImageLoaderInterface> image_loader_;
+    detail::LazyShared<SVGLoaderInterface> svg_loader_;
 };
 
 struct DummyPlatformGuard {

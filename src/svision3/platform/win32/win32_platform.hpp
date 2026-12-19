@@ -21,8 +21,8 @@
 namespace svision3 {
 
 class Win32PlatformApplication : public PlatformApplication {
-    std::shared_ptr<ImageLoaderInterface> image_loader_;
-    std::shared_ptr<SVGLoaderInterface> svg_loader_;
+    detail::LazyShared<ImageLoaderInterface> image_loader_;
+    detail::LazyShared<SVGLoaderInterface> svg_loader_;
 
   public:
     Win32PlatformApplication();

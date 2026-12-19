@@ -16,21 +16,17 @@ std::unique_ptr<PlatformWindow> DummyPlatformApplication::create_window(std::str
     return std::make_unique<DummyPlatformWindow>();
 }
 std::shared_ptr<ImageLoaderInterface> DummyPlatformApplication::get_image_loader() {
-    if (!image_loader_) {
+    return image_loader_.get([]() -> std::shared_ptr<ImageLoaderInterface> {
 #ifdef _WIN32
-        image_loader_ = std::make_shared<Win32ImageLoader>();
+        return std::make_shared<Win32ImageLoader>();
 #else
-        image_loader_ = std::make_shared<StbImageLoader>();
+        return std::make_shared<StbImageLoader>();
 #endif
-    }
-    return image_loader_;
+    });
 }
 
 std::shared_ptr<SVGLoaderInterface> DummyPlatformApplication::get_svg_loader() {
-    if (!svg_loader_) {
-        svg_loader_ = std::make_shared<LunasvgImageLoader>();
-    }
-    return svg_loader_;
+    return svg_loader_.get([] { return std::make_shared<LunasvgImageLoader>(); });
 }
 
 } // namespace svision3

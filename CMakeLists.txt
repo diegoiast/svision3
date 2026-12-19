@@ -693,6 +693,7 @@ add_executable(tests
     tests/test_layout.cpp
     tests/test_layout_mouse.cpp
     tests/test_layout_stretch.cpp
+    tests/test_lazy_loader.cpp
     tests/test_line_input.cpp
     tests/test_list_adapter.cpp
     tests/test_list_view.cpp
