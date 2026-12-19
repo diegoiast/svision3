@@ -5,6 +5,7 @@
 
 #include "svision3/window.hpp"
 #include <cassert>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string_view>
@@ -91,6 +92,15 @@ class Application {
     bool use_xdg_icons();
 
     static void post_to_main_thread(std::function<void()> fn);
+
+    // Full path of the running executable; empty if the platform can't tell.
+    static auto executable_path() -> std::filesystem::path;
+
+    // Where the application's bundled data (icon themes, translations, ...)
+    // lives, independent of the working directory: Contents/Resources inside a
+    // macOS app bundle, <prefix>/share/<application_name> for an installed Unix
+    // program, otherwise the executable's own directory.
+    auto resources_dir() const -> std::filesystem::path;
 
   private:
     struct Impl;

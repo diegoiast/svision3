@@ -187,29 +187,29 @@ static std::string get_executable_name() {
 #endif
 }
 
-// Directory containing the running executable, for locating resources shipped
-// next to it (e.g. a bundled icon theme) regardless of the process's current
-// working directory.
-static std::filesystem::path get_executable_dir() {
+static auto get_executable_path() -> std::filesystem::path {
 #if defined(_WIN32)
     wchar_t buffer[MAX_PATH];
-    GetModuleFileNameW(NULL, buffer, MAX_PATH);
-    return std::filesystem::path(buffer).parent_path();
+    auto len = GetModuleFileNameW(NULL, buffer, MAX_PATH);
+    if (len > 0 && len < MAX_PATH) {
+        return std::filesystem::path(buffer);
+    }
+    return {};
 #elif defined(__APPLE__)
     char buffer[1024];
     uint32_t size = sizeof(buffer);
     if (_NSGetExecutablePath(buffer, &size) == 0) {
-        return std::filesystem::path(buffer).parent_path();
+        return std::filesystem::path(buffer);
     }
-    return std::filesystem::current_path();
+    return {};
 #else
     char buffer[1024];
     ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
     if (len != -1) {
         buffer[len] = '\0';
-        return std::filesystem::path(buffer).parent_path();
+        return std::filesystem::path(buffer);
     }
-    return std::filesystem::current_path();
+    return {};
 #endif
 }
 
@@ -344,6 +344,33 @@ bool Application::use_xdg_icons() {
     spdlog::info("Using icon theme: {}", loader->theme_name());
     set_icon_provider(std::move(loader));
     return true;
+}
+
+auto Application::executable_path() -> std::filesystem::path { return get_executable_path(); }
+
+auto Application::resources_dir() const -> std::filesystem::path {
+    auto exe = get_executable_path();
+    if (exe.empty()) {
+        return std::filesystem::current_path();
+    }
+    auto exe_dir = exe.parent_path();
+    auto ec = std::error_code{};
+
+    // An app bundle keeps its executable in Contents/MacOS and its data in
+    // Contents/Resources.
+    auto bundle_resources = exe_dir.parent_path() / "Resources";
+    if (exe_dir.filename() == "MacOS" && std::filesystem::is_directory(bundle_resources, ec)) {
+        return bundle_resources;
+    }
+
+    // An installed Unix program lives in <prefix>/bin with its data in
+    // <prefix>/share/<name>. A development build has no such directory and
+    // keeps its data next to the executable, as Windows programs do.
+    auto share = exe_dir.parent_path() / "share" / std::string(application_name());
+    if (!application_name().empty() && std::filesystem::is_directory(share, ec)) {
+        return share;
+    }
+    return exe_dir;
 }
 
 void Application::post_to_main_thread(std::function<void()> fn) {

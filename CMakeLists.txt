@@ -95,6 +95,7 @@ set(SVISION3_SOURCES
     src/svision3/file_dialog.cpp
     src/svision3/directory_dialog.cpp
     src/svision3/platform/mounts.cpp
+    src/svision3/desktop.cpp
     src/svision3/undo_stack.cpp
     src/svision3/slider.cpp
     src/svision3/splitter.cpp
@@ -160,6 +161,7 @@ if(APPLE)
         src/svision3/platform/macos/macos_application_base.mm
         src/svision3/platform/macos/macos_native_platform.mm
         src/svision3/platform/macos/macos_opengl_platform.mm
+        src/svision3/platform/desktop_macos.mm
     )
     if(SVISION3_WITH_CAIRO)
         list(APPEND SVISION3_SOURCES
@@ -169,6 +171,7 @@ elseif(WIN32)
     list(APPEND SVISION3_SOURCES
         src/svision3/platform/win32/win32_platform.cpp
         src/svision3/platform/win32/win32_image_loader.cpp
+        src/svision3/platform/desktop_win32.cpp
         src/svision3/painters/win32_painter.cpp
         src/svision3/painters/win32_shaper.cpp
     )
@@ -177,6 +180,7 @@ elseif(UNIX)
     find_package(OpenGL REQUIRED)
     list(APPEND SVISION3_SOURCES
         src/svision3/platform/linux_utils.cpp
+        src/svision3/platform/desktop_linux.cpp
         src/svision3/stb_image_loader.cpp
     )
 
@@ -696,6 +700,7 @@ add_executable(tests
     tests/test_menubar.cpp
     tests/test_mounts.cpp
     tests/test_message_box.cpp
+    tests/test_desktop.cpp
     tests/test_new_image_api.cpp
     tests/test_painter_polygon.cpp
     tests/test_progress_bar.cpp
