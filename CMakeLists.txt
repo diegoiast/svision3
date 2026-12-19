@@ -695,6 +695,7 @@ add_executable(tests
     tests/test_main.cpp
     tests/test_menubar.cpp
     tests/test_mounts.cpp
+    tests/test_message_box.cpp
     tests/test_new_image_api.cpp
     tests/test_painter_polygon.cpp
     tests/test_progress_bar.cpp
