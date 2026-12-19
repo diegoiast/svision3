@@ -1016,7 +1016,11 @@ bool TableView::handle_key(KeyEvent const &event) {
         return true;
     }
 
-    if (event.key == Key::Enter && cursor_row_ && on_item_activated) {
+    // Ctrl/Alt/Super+Enter is a chord for whatever holds the table (a file
+    // manager opening the row in a new tab), and on_item_activated can't tell
+    // it from a plain Enter, so it is declined. Shift+Enter still activates.
+    if (event.key == Key::Enter && !event.has_accel_modifier() && cursor_row_ &&
+        on_item_activated) {
         on_item_activated(model_row(*cursor_row_));
         return true;
     }

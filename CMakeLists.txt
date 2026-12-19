@@ -698,6 +698,7 @@ add_executable(tests
     tests/test_list_view.cpp
     tests/test_main.cpp
     tests/test_menubar.cpp
+    tests/test_modified_enter.cpp
     tests/test_mounts.cpp
     tests/test_message_box.cpp
     tests/test_desktop.cpp

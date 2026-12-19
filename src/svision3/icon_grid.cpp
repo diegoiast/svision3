@@ -500,10 +500,13 @@ bool IconGrid::handle_key(KeyEvent const &event) {
             return true;
         }
         break;
+    // Same rule as TableView: a modified Enter belongs to whatever holds the
+    // grid, and an Enter nobody listens to isn't ours to swallow.
     case Key::Enter:
-        if (cursor_ && on_item_activated) {
-            on_item_activated(*cursor_);
+        if (event.has_accel_modifier() || !cursor_ || !on_item_activated) {
+            return false;
         }
+        on_item_activated(*cursor_);
         return true;
     default:
         return false;
