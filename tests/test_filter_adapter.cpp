@@ -130,3 +130,38 @@ TEST_CASE("Stopwatch reset", "[stopwatch]") {
 TEST_CASE("ScopedTimer compiles and runs", "[stopwatch]") {
     { ScopedTimer t("test-timer"); }
 }
+
+// A subclass with its own rule: shows only the names of even length.
+namespace {
+class EvenLengthFilter : public ItemFilter {
+  public:
+    explicit EvenLengthFilter(std::shared_ptr<ItemModel> source) : ItemFilter(std::move(source)) {
+        refresh();
+    }
+
+  protected:
+    Predicate snapshot() const override {
+        return [](ItemModel const &source, size_t row) {
+            return source.cell_text(row, 0).size() % 2 == 0;
+        };
+    }
+};
+} // namespace
+
+TEST_CASE("ItemFilter subclass decides which rows show", "[filter]") {
+    auto src = make_source(); // Apple(5) Banana(6) Cherry(6) Apricot(7) Blueberry(9)
+    EvenLengthFilter filter(src);
+    REQUIRE(filter.row_count() == 2);
+    CHECK(filter.cell_text(0, 0) == "Banana");
+    CHECK(filter.cell_text(1, 0) == "Cherry");
+    CHECK(filter.source_index(1) == 2);
+}
+
+TEST_CASE("ItemFilter refresh picks up a source change", "[filter]") {
+    auto src = make_source();
+    auto filter = std::make_shared<EvenLengthFilter>(src);
+    src->set_items({"Plum", "Fig"}); // Plum has 4 letters, Fig has 3
+    filter->refresh();
+    REQUIRE(filter->row_count() == 1);
+    CHECK(filter->cell_text(0, 0) == "Plum");
+}

@@ -140,7 +140,7 @@ void StandardIconModel::append(StandardIconItem item) {
     }
 }
 
-// ── FilterAdapter ─────────────────────────────────────────────────────────────
+// ── ItemFilter ────────────────────────────────────────────────────────────────
 
 static bool contains_icase(std::string const &hay, std::string const &needle) {
     if (needle.empty()) {
@@ -153,54 +153,49 @@ static bool contains_icase(std::string const &hay, std::string const &needle) {
     return it != hay.end();
 }
 
-FilterAdapter::FilterAdapter(std::shared_ptr<ItemModel> source) : source_(std::move(source)) {
-    rebuild_sync();
+ItemFilter::ItemFilter(std::shared_ptr<ItemModel> source) : source_(std::move(source)) {
     if (source_) {
         source_->on_data_changed = [this] {
-            rebuild_sync();
-            if (on_data_changed) {
-                on_data_changed();
-            }
+            refresh();
         };
     }
 }
 
-FilterAdapter::~FilterAdapter() { generation_->fetch_add(1); }
+ItemFilter::~ItemFilter() { generation_->fetch_add(1); }
 
-std::string FilterAdapter::cell_text(size_t row, size_t col) const {
+std::string ItemFilter::cell_text(size_t row, size_t col) const {
     if (row >= indices_.size() || !source_) {
         return {};
     }
     return source_->cell_text(indices_[row], col);
 }
 
-std::string FilterAdapter::header_text(size_t col) const {
+std::string ItemFilter::header_text(size_t col) const {
     return source_ ? source_->header_text(col) : std::string{};
 }
 
-Icon FilterAdapter::icon_at(size_t row, size_t col, int size) const {
+Icon ItemFilter::icon_at(size_t row, size_t col, int size) const {
     if (row >= indices_.size() || !source_) {
         return nullptr;
     }
     return source_->icon_at(indices_[row], col, size);
 }
 
-std::string FilterAdapter::tooltip(size_t row) const {
+std::string ItemFilter::tooltip(size_t row) const {
     if (row >= indices_.size() || !source_) {
         return {};
     }
     return source_->tooltip(indices_[row]);
 }
 
-std::optional<size_t> FilterAdapter::source_index(size_t filtered_index) const {
+std::optional<size_t> ItemFilter::source_index(size_t filtered_index) const {
     if (filtered_index >= indices_.size()) {
         return std::nullopt;
     }
     return indices_[filtered_index];
 }
 
-void FilterAdapter::set_filter(std::string const &filter) {
-    filter_ = filter;
+void ItemFilter::refresh() {
     if (delay_per_item_ms_ > 0) {
         rebuild_async();
     } else {
@@ -211,20 +206,21 @@ void FilterAdapter::set_filter(std::string const &filter) {
     }
 }
 
-void FilterAdapter::rebuild_sync() {
+void ItemFilter::rebuild_sync() {
     indices_.clear();
     if (!source_) {
         return;
     }
+    auto const accepts = snapshot();
     auto n = source_->row_count();
     for (size_t i = 0; i < n; i++) {
-        if (contains_icase(source_->cell_text(i, 0), filter_)) {
+        if (accepts(*source_, i)) {
             indices_.push_back(i);
         }
     }
 }
 
-void FilterAdapter::rebuild_async() {
+void ItemFilter::rebuild_async() {
     auto gen = generation_->fetch_add(1) + 1;
 
     if (on_progress) {
@@ -232,12 +228,12 @@ void FilterAdapter::rebuild_async() {
     }
 
     auto source = source_;
-    auto filter = filter_;
+    auto accepts = snapshot();
     auto generation = generation_;
     auto delay_ms = delay_per_item_ms_;
     auto self = shared_from_this();
 
-    std::thread([self, source, filter, generation, gen, delay_ms]() {
+    std::thread([self, source, accepts, generation, gen, delay_ms]() {
         Stopwatch sw;
         std::vector<size_t> result;
 
@@ -249,7 +245,7 @@ void FilterAdapter::rebuild_async() {
                     return;
                 }
 
-                if (contains_icase(source->cell_text(i, 0), filter)) {
+                if (accepts(*source, i)) {
                     result.push_back(i);
                 }
 
@@ -278,7 +274,7 @@ void FilterAdapter::rebuild_async() {
         }
 
         auto elapsed = sw.elapsed_ms();
-        spdlog::info("Filter '{}': {} results in {:.2f} ms", filter, result.size(), elapsed);
+        spdlog::info("Filter: {} results in {:.2f} ms", result.size(), elapsed);
 
         Application::post_to_main_thread([self, generation, gen, result = std::move(result)]() {
             if (generation->load() != gen) {
@@ -293,6 +289,23 @@ void FilterAdapter::rebuild_async() {
             }
         });
     }).detach();
+}
+
+// ── FilterAdapter (substring) ─────────────────────────────────────────────────
+
+FilterAdapter::FilterAdapter(std::shared_ptr<ItemModel> source) : ItemFilter(std::move(source)) {
+    refresh();
+}
+
+void FilterAdapter::set_filter(std::string const &filter) {
+    filter_ = filter;
+    refresh();
+}
+
+ItemFilter::Predicate FilterAdapter::snapshot() const {
+    return [filter = filter_](ItemModel const &source, size_t row) {
+        return contains_icase(source.cell_text(row, 0), filter);
+    };
 }
 
 } // namespace svision3

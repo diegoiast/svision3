@@ -86,10 +86,20 @@ class StandardIconModel : public ItemModel {
     std::vector<StandardIconItem> items_;
 };
 
-class FilterAdapter : public ItemModel, public std::enable_shared_from_this<FilterAdapter> {
+// An ItemModel that shows the rows of a source model that a predicate accepts. The base class
+// keeps the row mapping, the background run and the change notifications; a subclass decides
+// what is accepted by overriding snapshot().
+//
+// A subclass must call refresh() at the end of its constructor, once its own rules are set:
+// the base constructor cannot call snapshot(), because the subclass is not built yet.
+class ItemFilter : public ItemModel, public std::enable_shared_from_this<ItemFilter> {
   public:
-    explicit FilterAdapter(std::shared_ptr<ItemModel> source);
-    ~FilterAdapter() override;
+    // Decides whether one source row is shown. A background run calls a copy of it on a worker
+    // thread, so it must hold its own copies of the rules and not refer to the filter object.
+    using Predicate = std::function<bool(ItemModel const &source, size_t row)>;
+
+    explicit ItemFilter(std::shared_ptr<ItemModel> source);
+    ~ItemFilter() override;
 
     size_t row_count() const override { return indices_.size(); }
     size_t column_count() const override { return source_ ? source_->column_count() : 0; }
@@ -98,22 +108,45 @@ class FilterAdapter : public ItemModel, public std::enable_shared_from_this<Filt
     Icon icon_at(size_t row, size_t col, int size) const override;
     std::string tooltip(size_t row) const override;
 
-    void set_filter(std::string const &filter);
-    std::string const &filter() const { return filter_; }
     std::optional<size_t> source_index(size_t filtered_index) const;
+
+    // Runs the predicate again over the source. Call after the rules change. Fires
+    // on_data_changed when the result is ready (at once, or on the main thread after a
+    // background run).
+    void refresh();
 
     void set_simulated_delay_ms(int ms) { delay_per_item_ms_ = ms; }
     std::function<void(float progress)> on_progress;
+
+  protected:
+    // Copies the current rules into a predicate. Called on the main thread.
+    virtual Predicate snapshot() const = 0;
+
+    std::shared_ptr<ItemModel> const &source() const { return source_; }
 
   private:
     void rebuild_sync();
     void rebuild_async();
 
     std::shared_ptr<ItemModel> source_;
-    std::string filter_;
     std::vector<size_t> indices_;
     std::shared_ptr<std::atomic<int>> generation_ = std::make_shared<std::atomic<int>>(0);
     int delay_per_item_ms_ = 0;
+};
+
+// Shows the rows whose first column contains the text, ignoring case. An empty text shows all.
+class FilterAdapter : public ItemFilter {
+  public:
+    explicit FilterAdapter(std::shared_ptr<ItemModel> source);
+
+    void set_filter(std::string const &filter);
+    std::string const &filter() const { return filter_; }
+
+  protected:
+    Predicate snapshot() const override;
+
+  private:
+    std::string filter_;
 };
 
 } // namespace svision3
