@@ -91,6 +91,12 @@ class TextEditCommand : public UndoCommand {
     int id_;
 };
 
+TextEdit::~TextEdit() {
+    if (window_ && blink_timer_id_ != 0) {
+        window_->stop_timer(blink_timer_id_);
+    }
+}
+
 TextEdit::TextEdit(std::string text) {
     set_frame(true, true);
     set_focusable(true);

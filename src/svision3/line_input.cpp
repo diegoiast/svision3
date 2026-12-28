@@ -53,6 +53,12 @@ static std::string get_masked_text(std::string_view text, size_t byte_limit = st
     return result;
 }
 
+LineInput::~LineInput() {
+    if (window_ && blink_timer_id_ != 0) {
+        window_->stop_timer(blink_timer_id_);
+    }
+}
+
 LineInput::LineInput(std::string placeholder)
     : placeholder_(std::move(placeholder)), cursor_blink_time_(std::chrono::steady_clock::now()) {
     state.focusable = true;

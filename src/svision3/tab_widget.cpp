@@ -1218,6 +1218,14 @@ auto TabWidget::handle_mouse(MouseEvent const &event) -> bool {
         if (window_ && focus_on_tab_click_) {
             window_->set_focused_widget(this);
         }
+        // A middle click on a closable tab closes it, like its close button.
+        if (event.button == MouseButton::Middle && hr.tab >= 0 && tabs_closable_ &&
+            tabs_[hr.tab].closable) {
+            if (on_tab_close) {
+                on_tab_close(hr.tab, tabs_[hr.tab].title);
+            }
+            return true;
+        }
         if (hr.on_close) {
             spdlog::info("Tab close requested: [{}] \"{}\"", hr.tab, tabs_[hr.tab].title);
             if (on_tab_close) {

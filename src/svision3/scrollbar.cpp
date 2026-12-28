@@ -11,6 +11,12 @@
 
 namespace svision3 {
 
+Scrollbar::~Scrollbar() {
+    if (window_ && auto_repeat_timer_id_ != 0) {
+        window_->stop_timer(auto_repeat_timer_id_);
+    }
+}
+
 Scrollbar::Scrollbar(Orientation o) : orientation_(o) { state.focusable = true; }
 
 auto Scrollbar::size_hint() const -> Size {

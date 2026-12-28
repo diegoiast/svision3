@@ -35,6 +35,12 @@ void Button::from_json(nlohmann::json const &j) {
     }
 }
 
+Button::~Button() {
+    if (window_ && auto_repeat_timer_id_ != 0) {
+        window_->stop_timer(auto_repeat_timer_id_);
+    }
+}
+
 Button::Button(std::string text) {
     auto const &style = Theme::current().style.button;
     set_frame(false);

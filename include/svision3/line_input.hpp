@@ -38,6 +38,8 @@ class LineInput : public Widget, public Fluent<LineInput> {
     DECLARE_WIDGET(LineInput)
   public:
     explicit LineInput(std::string placeholder = "");
+    // Stops the timer this widget started, so it never fires on a destroyed widget.
+    ~LineInput() override;
     nlohmann::json to_json() const override;
     void from_json(nlohmann::json const &j) override;
 

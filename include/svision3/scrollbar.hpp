@@ -12,6 +12,8 @@ class Scrollbar : public Widget, public Fluent<Scrollbar> {
     DECLARE_WIDGET(Scrollbar)
   public:
     explicit Scrollbar(Orientation o = Orientation::Horizontal);
+    // Stops the timer this widget started, so it never fires on a destroyed widget.
+    ~Scrollbar() override;
 
     void paint(Painter &painter) override;
     bool handle_mouse(MouseEvent const &event) override;

@@ -31,6 +31,8 @@ class TextEdit : public ScrollableWidget {
     };
 
     explicit TextEdit(std::string text = "");
+    // Stops the timer this widget started, so it never fires on a destroyed widget.
+    ~TextEdit() override;
     nlohmann::json to_json() const override;
     void from_json(nlohmann::json const &j) override;
 
