@@ -1371,6 +1371,25 @@ void Window::handle_key(KeyEvent const &event) {
         }
     }
 
+    // A modified key runs a window accelerator before the focused widget can type it: Alt+1 is
+    // a tab shortcut, not a digit in the text being edited. Shift counts only when the key has
+    // no text (Shift+F10); Shift+A still types a capital A.
+    auto const is_modified_key =
+        event.ctrl || event.alt || event.super || (event.shift && event.text.empty());
+    if (event.type == KeyEvent::Type::Press && is_modified_key) {
+        if (dispatch_to_commands(event)) {
+            request_redraw("event");
+            return;
+        }
+        if (root_) {
+            if (auto accelerator = find_accelerator(root_.get(), event)) {
+                accelerator->execute();
+                request_redraw("event");
+                return;
+            }
+        }
+    }
+
     if (dispatch_to_focus_chain(event)) {
         return;
     }
@@ -1401,6 +1420,22 @@ bool Window::dispatch_to_focus_chain(KeyEvent const &event) {
         }
     }
     return false;
+}
+
+Command::Ptr Window::find_accelerator(Widget *w, KeyEvent const &event) const {
+    if (!w->is_visible()) {
+        return nullptr;
+    }
+    if (auto found = w->accelerator_for(event)) {
+        return found;
+    }
+    auto found = Command::Ptr{};
+    w->for_each_child([&](Widget *child) {
+        if (!found) {
+            found = find_accelerator(child, event);
+        }
+    });
+    return found;
 }
 
 bool Window::dispatch_to_commands(KeyEvent const &event) {

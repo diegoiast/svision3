@@ -53,6 +53,9 @@ class MenuBar : public Widget, public Fluent<MenuBar> {
     void paint(Painter &painter) override;
     bool handle_mouse(MouseEvent const &event) override;
     bool handle_key(KeyEvent const &event) override;
+    Command::Ptr accelerator_for(KeyEvent const &event) const override {
+        return find_shortcut(event);
+    }
     Size size_hint() const override;
     void collect_mnemonics(std::vector<Widget *> &out) override;
     bool trigger_mnemonic(std::string_view key) override;

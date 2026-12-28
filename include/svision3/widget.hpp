@@ -53,6 +53,11 @@ class Widget {
     virtual void paint(Painter &painter) = 0;
     virtual bool handle_mouse(MouseEvent const &event) = 0;
     virtual bool handle_key(KeyEvent const &event) { return false; }
+
+    // The window-level shortcut this widget owns for a key press, if any (a menu item's
+    // accelerator). The window asks for these before the focused widget sees a key that has
+    // Ctrl, Alt or Super held, so an accelerator wins over text input.
+    virtual Command::Ptr accelerator_for(KeyEvent const &event) const { return nullptr; }
     virtual Size size_hint() const { return {0, 0}; }
 
     virtual void set_rect(Rect const &rect) {
