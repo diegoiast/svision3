@@ -1377,6 +1377,12 @@ void Window::handle_key(KeyEvent const &event) {
     auto const is_modified_key =
         event.ctrl || event.alt || event.super || (event.shift && event.text.empty());
     if (event.type == KeyEvent::Type::Press && is_modified_key) {
+        // The focused widget's own shortcuts (a text field's Ctrl+A) come before window
+        // accelerators, so the field keeps the key it is editing with.
+        if (dispatch_to_focused_commands(event)) {
+            request_redraw("event");
+            return;
+        }
         if (dispatch_to_commands(event)) {
             request_redraw("event");
             return;
@@ -1411,6 +1417,15 @@ void Window::handle_key(KeyEvent const &event) {
             return;
         }
     }
+}
+
+bool Window::dispatch_to_focused_commands(KeyEvent const &event) {
+    for (auto w = focused_widget_; w; w = w->parent()) {
+        if (w->dispatch_own_command(event)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool Window::dispatch_to_focus_chain(KeyEvent const &event) {

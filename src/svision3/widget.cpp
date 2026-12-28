@@ -180,6 +180,16 @@ void Widget::draw(Painter &painter) {
     painter.pop_clip();
 }
 
+bool Widget::dispatch_own_command(KeyEvent const &event) {
+    for (auto const &cmd : commands_) {
+        if (cmd->matches_key_event(event)) {
+            cmd->execute();
+            return true;
+        }
+    }
+    return false;
+}
+
 bool Widget::dispatch_key_event(KeyEvent const &event) {
     for (auto const &cmd : commands_) {
         if (cmd->matches_key_event(event)) {

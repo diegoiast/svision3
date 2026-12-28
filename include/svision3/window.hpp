@@ -230,6 +230,7 @@ class Window {
     void apply_csd_widgets();
     bool dispatch_key_event_recursive(Widget *w, KeyEvent const &event);
     bool dispatch_to_focus_chain(KeyEvent const &event);
+    bool dispatch_to_focused_commands(KeyEvent const &event);
     bool dispatch_to_commands(KeyEvent const &event);
     // The first accelerator, under `w` or its children, for a modified key press.
     Command::Ptr find_accelerator(Widget *w, KeyEvent const &event) const;

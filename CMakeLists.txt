@@ -721,6 +721,7 @@ add_executable(tests
     tests/test_plugin.cpp
     tests/test_tab_key_navigation.cpp
     tests/test_window_tab_key.cpp
+    tests/test_focus_shortcut_wins.cpp
     tests/test_table_context_menu_key.cpp
     tests/test_table_view.cpp
     tests/test_text_edit.cpp

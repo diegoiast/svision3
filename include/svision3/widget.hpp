@@ -207,6 +207,10 @@ class Widget {
     // current tab) should call this instead of handle_key() directly, so the
     // child's own focus state is respected rather than bypassed.
     bool dispatch_key_event(KeyEvent const &event);
+    // Runs only this widget's own commands for the key, not handle_key(). Returns true when one
+    // of them ran. Window uses it so a focused widget's shortcut (its Ctrl+A) wins over a window
+    // accelerator with the same key.
+    bool dispatch_own_command(KeyEvent const &event);
 
   protected:
     struct {
